@@ -27,3 +27,28 @@ test('edge, duplicate and divider-slot conflicts block export',()=>{
  assert(validate({...p0,cutouts:[item('senseBox_25x25-holes'),item('senseBox_25x25-holes',{id:'cut2'})]}).some(e=>e.includes('overlap')));
  const p={...p0,nx:1};const front=panels(p).find(q=>q.id==='front'),r=front.rects.find(r=>r.joint);assert(validate({...p,cutouts:[item('qwiic',{width:7,height:2.8,clearance:.3,x:r.x+r.w/2,y:r.y+r.h/2})]}).some(e=>e.includes('divider slot')));
 });
+
+test('full and partial dividers support exported cutouts and 3D through holes',()=>{
+ for(const axis of ['x','y'])for(const partial of [false,true]){
+  const p={...defaults,width:200,depth:160,nx:1,ny:1,...(partial?{[axis+'Spans']:[{side:'start',target:0}]}:{})};
+  const id='d'+axis+'0',c=item('qwiic',{panel:id,x:20,y:20,width:7,height:3,clearance:0});
+  const plain=panels(p).find(q=>q.id===id),cut=panels({...p,cutouts:[c]}).find(q=>q.id===id);
+  assert.deepEqual(validate({...p,cutouts:[c]}),[]);
+  assert.equal(cut.customCuts.length,1);
+  assert.ok(svg({...p,cutouts:[c]},id).includes(cut.customSVG));
+  const area=q=>{const g=panelGeometry(q,p),a=g.attributes.position;let sum=0;
+   for(let i=0;i<a.count;i+=3)if([0,1,2].every(j=>Math.abs(a.getZ(i+j))<1e-8))sum+=Math.abs((a.getX(i+1)-a.getX(i))*(a.getY(i+2)-a.getY(i))-(a.getY(i+1)-a.getY(i))*(a.getX(i+2)-a.getX(i)))/2;
+   g.dispose();return sum;};
+  assert.ok(Math.abs(area(plain)-area(cut)-21)<.01);
+ }
+});
+
+test('divider cutouts reject connection slot and crossing notch conflicts',()=>{
+ const p={...defaults,width:200,depth:160,nx:1,ny:1,xSpans:[{side:'start',target:0}]};
+ const support=panels(p).find(q=>q.id==='dy0'),slot=support.rects[0];
+ const c=item('qwiic',{panel:'dy0',x:slot.x+slot.w/2,y:slot.y+slot.h/2,width:3,height:2,clearance:0});
+ assert.ok(validate({...p,cutouts:[c]}).some(e=>e.includes('divider slot')));
+ const full={...p,xSpans:[]},divider=panels(full).find(q=>q.id==='dx0');
+ const notchX=divider.outline[1][0];
+ assert.ok(validate({...full,cutouts:[{...c,panel:'dx0',x:notchX,y:3}]}).some(e=>e.includes('panel edge')));
+});

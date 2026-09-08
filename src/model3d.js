@@ -26,7 +26,7 @@ export function createModel(p,triangles,{explode=false,showLid=false}={}){
   else if(q.id==='back'){basis=long;origin=[cd.setback,p.height,-p.depth+cd.interior-e];}
   else if(q.id==='left'){basis=short;origin=[cd.wallOffset-e,p.height,-cd.setback];}
   else if(q.id==='right'){basis=short;origin=[p.width-cd.interior+e,p.height,-cd.setback];}
-  else {const start=cd.interior+p.clearance/2-(p.wallTabs?p.thickness:0);
+  else {const start=q.origin;
    if(q.axis==='x'){basis=short;origin=[q.at-p.divThickness/2,p.divHeight+e,-start];}
    else{basis=long;origin=[start,p.divHeight+e*1.5,-q.at+p.divThickness/2];}
   }

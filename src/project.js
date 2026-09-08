@@ -1,0 +1,56 @@
+import {defaults} from './geometry.js';
+import {defaultMaterial,sheetSizes} from './material.js';
+import {definition} from './cutouts.js';
+import {inserts} from './inserts.js';
+
+const fail=()=>{throw new Error('Invalid project file. Choose a senseBox:case project JSON file.');};
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const number=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=100000;
+export function projectFilename(name){return (name.trim().replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,100)||'Untitled case')+'.sensebox.json';}
+export function serializeProject(name,design,material){return JSON.stringify({format:'sensebox-case',version:1,name:name.trim()||'Untitled case',design,material},null,2);}
+export function parseProject(text){
+ let data;try{data=JSON.parse(text);}catch{fail();}
+ if(!object(data)||data.format!=='sensebox-case')fail();
+ if(data.version!==1)throw new Error('Unsupported project version. This app supports version 1 project files.');
+ if(typeof data.name!=='string'||data.name.length>200||!object(data.design)||!object(data.material))fail();
+ const design={...defaults},material={...defaultMaterial};
+ for(const [key,value] of Object.entries(defaults)){
+  if(!(key in data.design)||['cutouts','xPositions','yPositions'].includes(key))continue;
+  const incoming=data.design[key];
+  if(typeof value==='number'?!number(incoming):typeof incoming!==typeof value)fail();
+  design[key]=incoming;
+ }
+ if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert))fail();
+ for(const key of ['width','depth','height','thickness','cornerSize','divThickness','divHeight'])if(design[key]<=0)fail();
+ for(const axis of ['x','y']){
+  const count=design[axis==='x'?'nx':'ny'];if(!Number.isInteger(count)||count<0||count>12)fail();
+  const positions=data.design[axis+'Positions']??null;
+  if(positions!==null&&(!Array.isArray(positions)||positions.length!==count||!positions.every(number)))fail();
+  design[axis+'Positions']=positions;
+  const spans=data.design[axis+'Spans']??[];
+  if(!Array.isArray(spans)||spans.length>12)fail();
+  design[axis+'Spans']=spans.map(span=>{
+   if(span===null)return null;
+   if(!object(span)||!['start','end'].includes(span.side)||!Number.isInteger(span.target)||span.target<0||span.target>11)fail();
+   return {side:span.side,target:span.target};
+  });
+ }
+ const cutouts=data.design.cutouts??[];
+ if(!Array.isArray(cutouts)||cutouts.length>1000)fail();
+ const ids=new Set();
+ design.cutouts=cutouts.map(c=>{
+  if(!object(c)||typeof c.id!=='string'||c.id.length>200||ids.has(c.id)||typeof c.type!=='string'||!definition(c.type)||typeof c.panel!=='string'||! /^(base|lid|front|back|left|right|d[xy]\d{1,2})$/.test(c.panel))fail();
+  ids.add(c.id);
+  const clean={id:c.id,type:c.type,panel:c.panel};
+  for(const key of ['x','y','rotation']){if(!number(c[key]))fail();clean[key]=c[key];}
+  for(const key of ['width','height','clearance','count','spacing'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
+  if(!definition(c.type).paths&&(!number(c.width)||!number(c.height)||c.width<=0||c.height<=0||!number(c.clearance)))fail();
+  if(c.type==='ventilation'&&(!Number.isInteger(c.count)||c.count<1||c.count>50||!number(c.spacing)))fail();
+  if('text' in c){if(typeof c.text!=='string'||c.text.length>200)fail();clean.text=c.text;}
+  return clean;
+ });
+ for(const key of ['width','height','margin']){if(!number(data.material[key]))fail();material[key]=data.material[key];}
+ if(material.width<=0||material.height<=0||material.margin<0||typeof data.material.rotate!=='boolean'||!(data.material.size==='custom'||Object.hasOwn(sheetSizes,data.material.size)))fail();
+ material.rotate=data.material.rotate;material.size=data.material.size;
+ return {name:data.name.trim()||'Untitled case',design,material};
+}
