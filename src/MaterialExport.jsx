@@ -1,3 +1,4 @@
+import NumberField from './NumberField';
 import React, {useMemo} from 'react';
 import {Download} from 'lucide-react';
 import {download} from './geometry';
@@ -14,8 +15,8 @@ export default function MaterialExport({p,disabled,material,setMaterial}) {
         const size=e.target.value, dimensions=sheetSizes[size];
         setMaterial(m=>({...m,size,...(dimensions?{width:dimensions[0],height:dimensions[1]}:{})}));
       }}>{Object.entries(sheetSizes).map(([name,[w,h]])=><option key={name} value={name}>{name} · {w} × {h} mm</option>)}<option value="custom">Custom</option></select></label>
-      {material.size==='custom'&&['width','height'].map(key=><label className="field" key={key}><span>Sheet {key}</span><div><input type="number" min="1" step="1" value={material[key]} onChange={e=>update(key,Number(e.target.value))}/><span>mm</span></div></label>)}
-      <label className="field"><span>Edge margin</span><div><input type="number" min="0" step="0.5" value={material.margin} onChange={e=>update('margin',Number(e.target.value))}/><span>mm</span></div></label>
+      {material.size==='custom'&&['width','height'].map(key=><label className="field" key={key}><span>Sheet {key}</span><div><NumberField min="1" step="1" value={material[key]} onValueChange={value=>update(key,value)}/><span>mm</span></div></label>)}
+      <label className="field"><span>Edge margin</span><div><NumberField min="0" step="0.5" value={material.margin} onValueChange={value=>update('margin',value)}/><span>mm</span></div></label>
       <label className="toggle"><input type="checkbox" checked={material.rotate} onChange={e=>update('rotate',e.target.checked)}/> Allow 90° rotation</label>
     </div>
     <p className="hint">Parts use {p.gap} mm spacing (adjust in Fabrication), with kerf included. Disable rotation for directional material. Sheets are separated by thickness.</p>
