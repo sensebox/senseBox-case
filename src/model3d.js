@@ -1,3 +1,4 @@
+import {boardModel} from './electronics.js';
 import {cornerDimensions,transformCornerVertex} from './corner.js';
 import * as THREE from 'three';
 import {panels} from './geometry.js';
@@ -14,7 +15,7 @@ export function panelShape(q){
 }
 export function panelGeometry(q,p){return new THREE.ExtrudeGeometry(panelShape(q),{depth:q.axis?p.divThickness:p.thickness,bevelEnabled:false,curveSegments:24,steps:1});}
 export function disposeModel(group){group.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();});group.clear();}
-export function createModel(p,triangles,{explode=false,showLid=false}={}){
+export function createModel(p,triangles,{explode=false,showLid=false,electronics=null}={}){
  const cd=cornerDimensions(p);const group=new THREE.Group(),e=explode?Math.max(12,p.thickness*3):0;
  const horizontal=[[1,0,0],[0,0,1],[0,1,0]],long=[[1,0,0],[0,1,0],[0,0,-1]],short=[[0,0,-1],[0,1,0],[1,0,0]];
  for(const q of panels({...p,kerf:0})){
@@ -34,6 +35,19 @@ export function createModel(p,triangles,{explode=false,showLid=false}={}){
   const object=new THREE.Mesh(geometry,material);object.name=q.name;
   const m=new THREE.Matrix4().makeBasis(...basis.map(v=>new THREE.Vector3(...v)));m.setPosition(...origin);object.applyMatrix4(m);
   object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
+  if(electronics)for(const cutout of (p.cutouts||[]).filter(c=>c.panel===q.id&&boardModel(c)&&c.showModel!==false)){
+   const model=boardModel(cutout),source=electronics[model.id]||(model.id==='mcu-s2'&&electronics.isBufferGeometry?electronics:null);
+   if(!source)continue;
+   const board=new THREE.Mesh(source.clone(),new THREE.MeshStandardMaterial({color:0x23766b,roughness:.7,side:THREE.DoubleSide}));
+   board.name=model.name;
+   const side=['lid','back','right'].includes(q.id)?-1:1;
+   board.position.set(cutout.x,-cutout.y,(side>0?(q.axis?p.divThickness:p.thickness):0)+side*(cutout.standoff??3));
+   board.rotation.z=-cutout.rotation*Math.PI/180;
+   // Rotate about the model's mounting centre, after the cutout orientation.
+   for(const axis of ['X','Y','Z'])if(cutout['modelRotation'+axis])board['rotate'+axis](cutout['modelRotation'+axis]*Math.PI/180);
+   board.scale.z=side;
+   object.add(board);
+  }
   group.add(object);
  }
  for(let corner=0;corner<4;corner++){

@@ -1,9 +1,20 @@
+import {boardModels,boardModel,prepareBoardGeometry} from './electronics';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 import React,{useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createModel,disposeModel} from './model3d.js';
 export default function Assembly3D({p,mesh,explode,showLid,angle}){
- const host=useRef(null),runtime=useRef(null),latest=useRef(p),[error,setError]=useState('');latest.current=p;
+ const host=useRef(null),runtime=useRef(null),latest=useRef(p),[error,setError]=useState(''),[electronics,setElectronics]=useState(null),[modelError,setModelError]=useState('');latest.current=p;
+ useEffect(()=>{
+  let cancelled=false;const geometries={};
+  for(const model of boardModels)new STLLoader().load('/reference/sensebox-layouts/'+model.file,loaded=>{
+   if(cancelled){loaded.dispose();return;}
+   geometries[model.id]=prepareBoardGeometry(loaded,model);
+   setElectronics({...geometries});
+  },undefined,()=>{if(!cancelled)setModelError(previous=>previous+`Could not load ${model.name}. Reload to try again. `);});
+  return()=>{cancelled=true;Object.values(geometries).forEach(g=>g.dispose());};
+ },[]);
  useEffect(()=>{
   let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});}catch{setError('3D needs WebGL. Enable hardware acceleration or use the Cut layout view.');return;}
   const container=host.current,scene=new THREE.Scene();scene.background=new THREE.Color('#fafafa');
@@ -20,7 +31,7 @@ export default function Assembly3D({p,mesh,explode,showLid,angle}){
   let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);};animate();
   return()=>{cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);renderer.domElement.removeEventListener('webglcontextlost',lost);if(runtime.current.model)disposeModel(runtime.current.model);renderer.dispose();renderer.domElement.remove();runtime.current=null;};
  },[]);
- useEffect(()=>{const r=runtime.current;if(!r)return;try{const next=createModel(p,mesh,{explode,showLid});if(r.model){r.scene.remove(r.model);disposeModel(r.model);}r.model=next;r.scene.add(next);}catch{setError('These dimensions could not be displayed. Check the dimensions below or reset the design.');}},[p,mesh,explode,showLid]);
+ useEffect(()=>{const r=runtime.current;if(!r)return;try{const next=createModel(p,mesh,{explode,showLid,electronics});if(r.model){r.scene.remove(r.model);disposeModel(r.model);}r.model=next;r.scene.add(next);}catch{setError('These dimensions could not be displayed. Check the dimensions below or reset the design.');}},[p,mesh,explode,showLid,electronics]);
  useEffect(()=>{runtime.current?.fit();},[p.width,p.depth,p.height,angle]);
- return <div className="three-view"><div ref={host} className="three-canvas"/>{error?<div className="three-error" role="alert">{error}</div>:<><span className="three-label">{explode?'EXPLODED ASSEMBLY':showLid&&p.lid?'ASSEMBLED CASE':'OPEN CASE'}</span><div className="three-instructions">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan</div></>}</div>;
+ return <div className="three-view"><div ref={host} className="three-canvas"/>{modelError&&p.cutouts.some(c=>boardModel(c))&&<div className="three-error" role="alert">{modelError}</div>}{error?<div className="three-error" role="alert">{error}</div>:<><span className="three-label">{explode?'EXPLODED ASSEMBLY':showLid&&p.lid?'ASSEMBLED CASE':'OPEN CASE'}</span><div className="three-instructions">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan</div></>}</div>;
 }

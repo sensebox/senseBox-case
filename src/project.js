@@ -1,3 +1,4 @@
+import {boardModels} from './electronics.js';
 import {defaults} from './geometry.js';
 import {defaultMaterial,sheetSizes} from './material.js';
 import {definition} from './cutouts.js';
@@ -43,9 +44,11 @@ export function parseProject(text){
   ids.add(c.id);
   const clean={id:c.id,type:c.type,panel:c.panel};
   for(const key of ['x','y','rotation']){if(!number(c[key]))fail();clean[key]=c[key];}
-  for(const key of ['width','height','clearance','count','spacing'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
+  for(const key of ['width','height','clearance','count','spacing','standoff','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
   if(!definition(c.type).paths&&(!number(c.width)||!number(c.height)||c.width<=0||c.height<=0||!number(c.clearance)))fail();
   if(c.type==='ventilation'&&(!Number.isInteger(c.count)||c.count<1||c.count>50||!number(c.spacing)))fail();
+  if('model' in c){if(!boardModels.some(m=>m.id===c.model&&m.pattern===c.type))fail();clean.model=c.model;}
+  if('showModel' in c){if(typeof c.showModel!=='boolean')fail();clean.showModel=c.showModel;}
   if('text' in c){if(typeof c.text!=='string'||c.text.length>200)fail();clean.text=c.text;}
   return clean;
  });

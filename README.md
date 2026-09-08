@@ -145,3 +145,37 @@ settings and material sheet settings. Opening replaces the current design; save
 it first if you want to keep it. Files stay on your device and are read locally.
 Invalid or unsupported files leave the current design unchanged. Designs with
 manufacturing warnings can still be saved and reopened for further editing.
+
+## MCU-S2 assembly preview
+
+Adding the MCU-S2 mounting-hole pattern also displays the bundled
+`public/reference/sensebox-layouts/MCU-S2.stl` in the assembly view. The Fusion
+mesh uses millimetres, with X/Z as the PCB plane and +Y as component height.
+Its mounting centres are approximately X ±24.5 / Z ±29 mm; these align with the
+catalog's approximately 49 × 58 mm mounting pattern. The imported SVG pattern
+has small deviations from this spacing; the board mesh is not stretched.
+The board moves and rotates with the cutout and retains its size when the case
+changes. The editor offers a visibility toggle and PCB standoff height (3 mm
+by default); these settings are saved in project files. The board is for visual
+fit checks only, is excluded from manufacturing exports, and does not trigger
+automatic collision warnings. The lid must be shown to see components mounted
+on it. STL appearance is a single assigned color.
+
+Additional bundled previews include the 25×25 sensor, 25×50 display and matrix,
+original MCU, and Eye. Choose display or matrix from **3D model** when editing a
+25×50 pattern. Model choice, visibility and standoff persist in project files.
+Each asset has its own PCB-plane and mounting-centre transformation; physical
+mesh dimensions are preserved. Some components extend below the PCB plane and
+need additional standoff clearance.
+
+The original MCU and Eye previews carry alignment warnings in the cutout editor:
+their mounting geometry does not confidently match the existing SVG patterns.
+As requested, those cutout patterns remain unchanged. The original MCU STL also
+appears to contain mainly PCB geometry, so it cannot show all component clearance.
+
+The cutout editor offers **Model rotation X / Y / Z** for each STL preview.
+These rotations are relative to the cutout orientation and pivot about the PCB
+mounting centre. X/Y tilt the board and Z turns it in the panel plane. They do
+not change the laser-cut holes, so verify alignment after changing them.
+**Reset model rotation** restores alignment to the preset orientation. All three
+angles are saved in project files; older files default to zero rotation.
