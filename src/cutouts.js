@@ -1,0 +1,28 @@
+import catalog from './cutout-catalog.json' with {type:'json'};
+export {catalog};
+export const outlets=[{id:'jst-ph4',name:'JST-PH 4-pin cable outlet',width:9.8,height:4.5,source:'https://www.jst-mfg.com/product/pdf/eng/ePH.pdf'},{id:'qwiic',name:'Qwiic / JST-SH 4-pin cable outlet',width:7,height:2.8,source:'https://www.jst-mfg.com/product/pdf/eng/eSH.pdf'}];
+export function definition(id){return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id);}
+export function cutoutSize(item){const def=definition(item.type);return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
+export function placedCuts(item,kerf=0){
+ const def=definition(item.type);if(!def)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const place=([x,y])=>[item.x+c*(x-w/2)-s*(y-h/2),item.y+s*(x-w/2)+c*(y-h/2)];
+ let shapes;
+ if(def.paths)shapes=def.paths.map(path=>{const scale=Math.max(.01,1-kerf/(2*path.radius));return {d:path.d,points:path.points.map(([x,y])=>[path.cx+(x-path.cx)*scale,path.cy+(y-path.cy)*scale]),inner:`translate(${path.cx} ${path.cy}) scale(${scale}) translate(${-path.cx} ${-path.cy})`};});
+ else{const x=kerf/2,y=kerf/2,r=w-kerf,b=h-kerf;const points=[[x,y],[x+r,y],[x+r,y+b],[x,y+b]];shapes=[{d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''}];}
+ return shapes.map((sh,i)=>({owner:item.id,label:def.name,index:i,d:sh.d,transform:`translate(${item.x} ${item.y}) rotate(${item.rotation}) translate(${-w/2} ${-h/2}) ${sh.inner}`,points:sh.points.map(place)}));
+}
+export function cutMarkup(cuts){return cuts.map(c=>`<path d="${c.d}" transform="${c.transform}"/>`).join('');}
+export function bounds(points){return {x0:Math.min(...points.map(p=>p[0])),x1:Math.max(...points.map(p=>p[0])),y0:Math.min(...points.map(p=>p[1])),y1:Math.max(...points.map(p=>p[1]))};}
+function inside(pt,poly){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
+function distance(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function intersects(a,b,c,d){return cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;}
+export function nearPolygons(a,b,margin=.5){const ba=bounds(a),bb=bounds(b);if(ba.x1+margin<bb.x0||bb.x1+margin<ba.x0||ba.y1+margin<bb.y0||bb.y1+margin<ba.y0)return false;if(inside(a[0],b)||inside(b[0],a))return true;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const a0=a[i],a1=a[(i+1)%a.length],b0=b[j],b1=b[(j+1)%b.length];if(intersects(a0,a1,b0,b1)||distance(a0,b0,b1)<margin||distance(b0,a0,a1)<margin)return true;}return false;}
+export function validateCutouts(q,p,cd){const errors=[];const cuts=q.customCuts||[];const rect=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];const existing=[...q.holes.map(c=>Array.from({length:64},(_,i)=>[c.x+c.r*Math.cos(i*Math.PI/32),c.y+c.r*Math.sin(i*Math.PI/32)])),...q.rects.map(rect)];
+ for(let i=0;i<cuts.length;i++){const cut=cuts[i],bb=bounds(cut.points);if(cut.points.some(pt=>!inside(pt,q.outline)||q.outline.some((a,j)=>distance(pt,a,q.outline[(j+1)%q.outline.length])<1)))errors.push(`${q.name}: ${cut.label} needs 1 mm clearance from the panel edge.`);
+  if(existing.some(poly=>nearPolygons(cut.points,poly)))errors.push(`${q.name}: ${cut.label} overlaps or is too close to another hole or divider slot.`);
+  if(cuts.slice(0,i).some(other=>nearPolygons(cut.points,other.points)))errors.push(`${q.name}: added cutouts overlap or are too close together.`);
+  if(['front','back','left','right'].includes(q.id)&&(bb.x0<Math.max(0,cd.footprint-cd.setback)+1||bb.x1>q.w-Math.max(0,cd.footprint-cd.setback)-1))errors.push(`${q.name}: ${cut.label} is too close to a printed corner.`);
+  if(['base','lid'].includes(q.id)&&[0,q.w-cd.footprint].some(x=>[0,q.h-cd.footprint].some(y=>nearPolygons(cut.points,rect({x,y,w:cd.footprint,h:cd.footprint}),.5))))errors.push(`${q.name}: ${cut.label} intersects a printed corner footprint.`);
+ }
+ return [...new Set(errors)];}

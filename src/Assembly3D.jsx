@@ -1,0 +1,26 @@
+import React,{useEffect,useRef,useState} from 'react';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createModel,disposeModel} from './model3d.js';
+export default function Assembly3D({p,mesh,explode,showLid,angle}){
+ const host=useRef(null),runtime=useRef(null),latest=useRef(p),[error,setError]=useState('');latest.current=p;
+ useEffect(()=>{
+  let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});}catch{setError('3D needs WebGL. Enable hardware acceleration or use the Cut layout view.');return;}
+  const container=host.current,scene=new THREE.Scene();scene.background=new THREE.Color('#fafafa');
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
+  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive 3D case. Drag to orbit, scroll to zoom, right-drag to pan. Arrow keys pan. Home resets the view.');
+  const camera=new THREE.PerspectiveCamera(40,1,.1,10000),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.12;controls.listenToKeyEvents(renderer.domElement);controls.minDistance=5;controls.maxDistance=5000;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x687565,2.4));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(150,250,180);scene.add(light);
+  const fill=new THREE.DirectionalLight(0xe8f1ff,1);fill.position.set(-150,80,-100);scene.add(fill);
+  const fit=()=>{const p=latest.current;const center=new THREE.Vector3(p.width/2,p.height/2,-p.depth/2),size=Math.max(p.width,p.depth,p.height*1.3);controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(1,.85,1.15).normalize().multiplyScalar(size*2.4));camera.near=.1;camera.far=Math.max(10000,size*30);camera.updateProjectionMatrix();controls.update();};
+  runtime.current={scene,camera,controls,renderer,fit,model:null};
+  const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(container);resize();fit();
+  const key=e=>{if(e.code==='Home'){e.preventDefault();fit();}};renderer.domElement.addEventListener('keydown',key);
+  const lost=e=>{e.preventDefault();setError('The 3D graphics context was lost. Reload to restore it; SVG downloads remain available.');};renderer.domElement.addEventListener('webglcontextlost',lost);
+  let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);};animate();
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);renderer.domElement.removeEventListener('webglcontextlost',lost);if(runtime.current.model)disposeModel(runtime.current.model);renderer.dispose();renderer.domElement.remove();runtime.current=null;};
+ },[]);
+ useEffect(()=>{const r=runtime.current;if(!r)return;try{const next=createModel(p,mesh,{explode,showLid});if(r.model){r.scene.remove(r.model);disposeModel(r.model);}r.model=next;r.scene.add(next);}catch{setError('These dimensions could not be displayed. Check the dimensions below or reset the design.');}},[p,mesh,explode,showLid]);
+ useEffect(()=>{runtime.current?.fit();},[p.width,p.depth,p.height,angle]);
+ return <div className="three-view"><div ref={host} className="three-canvas"/>{error?<div className="three-error" role="alert">{error}</div>:<><span className="three-label">{explode?'EXPLODED ASSEMBLY':showLid&&p.lid?'ASSEMBLED CASE':'OPEN CASE'}</span><div className="three-instructions">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan</div></>}</div>;
+}

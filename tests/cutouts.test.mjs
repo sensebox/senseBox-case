@@ -1,0 +1,29 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {catalog,placedCuts,cutoutSize,bounds} from '../src/cutouts.js';
+import {defaults,panels,svg,validate} from '../src/geometry.js';
+import {panelGeometry} from '../src/model3d.js';
+const p0={...defaults,width:250,depth:180,height:150,nx:0,ny:0};
+function item(type,rest={}){return {id:'cut1',type,panel:'front',x:115,y:75,rotation:0,...rest};}
+test('catalog is pinned to requested branch and contains all seven source patterns',()=>{
+ assert.equal(catalog.branch,'paulas-drafts');assert.equal(catalog.commit,'744e3fc6972ecbcdfe399e1476c124872c67baaa');assert.equal(catalog.patterns.length,7);
+ for(const d of catalog.patterns){assert.equal(d.paths.length,d.id==='Eye-holes'?2:4);assert(d.paths.every(p=>p.d&&p.points.length>20));}
+ const sensor=catalog.patterns.find(d=>d.id==='senseBox_25x25-holes');assert(Math.abs(sensor.width-23)<.002);assert(Math.abs(sensor.height-23)<.002);
+});
+test('patterns retain their dimensions after placement, rotation and case resizing',()=>{
+ for(const def of catalog.patterns)for(const angle of [0,90,37]){const c=item(def.id,{rotation:angle});const cuts=placedCuts(c),p={...p0,cutouts:[c]};assert.deepEqual(validate(p),[]);
+  const q=panels(p).find(q=>q.id==='front');assert.equal(q.customCuts.length,def.paths.length);assert.equal(panels({...p,width:400}).find(q=>q.id==='front').customSVG,q.customSVG);
+  const a=cuts[0].points,b=def.paths[0].points;assert(Math.abs(Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])-Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]))<1e-8);
+  assert(svg(p).includes(def.paths[0].d));assert(svg(p).includes(`rotate(${angle})`));
+ }
+});
+test('added cutouts are through holes in 3D',()=>{
+ const p={...p0,cutouts:[item('senseBox_25x25-holes')]},q=panels(p).find(q=>q.id==='front'),g=panelGeometry(q,p),a=g.attributes.position;assert([...a.array].every(Number.isFinite));let area=0;for(let i=0;i<a.count;i+=3)if([0,1,2].every(j=>Math.abs(a.getZ(i+j))<1e-8)){const ax=a.getX(i+1)-a.getX(i),ay=a.getY(i+1)-a.getY(i),bx=a.getX(i+2)-a.getX(i),by=a.getY(i+2)-a.getY(i);area+=Math.abs(ax*by-ay*bx)/2;}assert(Math.abs(area-(q.w*q.h-4*Math.PI*1.5**2))<.1);g.dispose();
+});
+test('outlets include per-side clearance and kerf shrinks cuts about the same centre',()=>{
+ for(const [type,width,height] of [['jst-ph4',9.8,4.5],['qwiic',7,2.8]]){const c=item(type,{width,height,clearance:.3});const dims=cutoutSize(c);assert(Math.abs(dims.w-width-.6)<1e-8);assert(Math.abs(dims.h-height-.6)<1e-8);const a=bounds(placedCuts(c)[0].points),b=bounds(placedCuts(c,.2)[0].points);assert(Math.abs((a.x1-a.x0)-(b.x1-b.x0)-.2)<1e-8);assert(Math.abs((a.x0+a.x1)-(b.x0+b.x1))<1e-8);assert.deepEqual(validate({...p0,cutouts:[c]}),[]);}
+});
+test('edge, duplicate and divider-slot conflicts block export',()=>{
+ assert(validate({...p0,cutouts:[item('senseBox_25x25-holes',{x:1})]}).some(e=>e.includes('panel edge')));
+ assert(validate({...p0,cutouts:[item('senseBox_25x25-holes'),item('senseBox_25x25-holes',{id:'cut2'})]}).some(e=>e.includes('overlap')));
+ const p={...p0,nx:1};const front=panels(p).find(q=>q.id==='front'),r=front.rects.find(r=>r.joint);assert(validate({...p,cutouts:[item('qwiic',{width:7,height:2.8,clearance:.3,x:r.x+r.w/2,y:r.y+r.h/2})]}).some(e=>e.includes('divider slot')));
+});
