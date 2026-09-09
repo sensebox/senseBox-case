@@ -28,6 +28,7 @@ The `dist` directory can be served by any static web host.
 - Sheet-sized SVG exports with A0–A5 presets or custom material dimensions.
 - Material estimates, packed sheet previews, and separate stock per thickness.
 - Millimetre SVG exports and thickness-aware corner STL export.
+- Fully printed mode: one fused body and a separate screw-on lid as STL files.
 
 Panels start without electronics cutouts. Structural corner screw holes and
 optional divider wall slots remain. Add electronics patterns in the Cutouts tab.
@@ -46,7 +47,7 @@ optional divider wall slots remain. Add electronics patterns in the Cutouts tab.
 - `public/reference/sensebox-layouts`: original source patterns and provenance.
 - `tests`: geometry and manufacturing consistency checks.
 
-Only React, React DOM, Three.js and Lucide React are runtime dependencies.
+React, React DOM, Three.js, Lucide React and Manifold are runtime dependencies.
 Vite and its React plugin are build dependencies. The optional `.openai/hosting.json`
 in the hosted checkout identifies the Site; portable ZIPs omit it.
 
@@ -179,3 +180,107 @@ mounting centre. X/Y tilt the board and Z turns it in the panel plane. They do
 not change the laser-cut holes, so verify alignment after changing them.
 **Reset model rotation** restores alignment to the preset orientation. All three
 angles are saved in project files; older files default to zero rotation.
+
+
+## Fully 3D printed case
+
+Choose **Fabrication method → Fully 3D printed body + separate lid** above the
+viewer. The preview shows the actual generated solids. Download the body and lid
+separately; both exports are in millimetres and sit flat at Z = 0. Disable
+**Include lid** for an open case. The fabrication choice is saved in project files.
+
+The body joins the base, continuous walls, corner posts and full or partial
+dividers into one connected watertight solid. Manifold performs the solid union
+and subtraction in a Web Worker. Exports are rejected if cutouts leave disconnected
+pieces. Walls extend from the outer envelope to the same interior boundary as the
+hybrid design, so they can be thicker than the sheet-thickness setting. The base
+and lid use the configured panel thickness; dividers use divider thickness.
+
+Ventilation, mounting and cable cutouts are preserved. Printed dividers have no
+assembly tabs, slots or end clearances. Base corner screw holes are omitted;
+there are top corner pockets for the separate screw-on lid. These follow the
+selected insert bore and depth, or the original bore when no insert is selected.
+The lid retains its screw clearance holes. Laser kerf is ignored. SVG engraving
+objects and electronics models are not included in printed STLs.
+
+Print the body base-down and the lid flat. Check side-opening bridges and support
+requirements in your slicer. This export provides a closed solid mesh, not printer
+settings or G-code. The existing hybrid manufacturing option remains available.
+
+### Insert bosses for printed mounting patterns
+
+In fully printed mode, select a mounting pattern in **Cutouts** and choose
+**Mounting inserts**. The same M2–M10, Short and Voron presets used for the corner
+inserts are available. Each mounting centre gets a tapered boss projecting into
+the case, replacing that pattern's through hole with a blind receiving pocket.
+This is a pocket for installing a metal insert; screw threads are not printed.
+
+Pocket diameter is the preset d3 and depth is insert length + 1 mm. Boss height
+defaults to insert length + 2 mm, leaving 1 mm beneath the pocket, and is editable.
+The top radius includes the chart's wall allowance; **Base flare per side** widens
+the root for support. The editor checks boss footprints against edges and nearby
+openings. The board preview follows boss height, while model rotations remain
+independent. Check PCB hole diameter against the selected screw size.
+
+Bosses work on the base, walls, dividers and lid. Lid STL bosses point up for
+printing on a flat bed and face inward in the assembled preview. Dividers use
+the same face as their electronics preview. Selection, height and flare persist
+in project files; the original laser patterns are unchanged in hybrid mode.
+
+## Printed panels with removable walls
+
+Choose **3D printed panels + slide-in corners** under Fabrication method to export
+separate printed base, lid, walls and dividers. Print every panel flat, with insert
+bosses facing up. Install inserts while the walls are accessible, assemble the
+divider joints and wall tabs, slide the walls into the corner grooves, then secure
+the base and lid. Download the corner STL separately and print four copies.
+
+The panel outlines, corner grooves and divider joints match the original hybrid
+construction. Panel STLs ignore laser kerf. The mode initially sets a zero groove
+clearance to 0.2 mm; tune it in Corners after a fit test with your printer. Unlike
+the fused-body mode, panels remain individually removable after disassembly.
+Insert settings and the fabrication method are saved with the project.
+
+## Importing SVG cutouts
+
+Use **Cutouts → Import SVG cutout** to add your own pattern to the selected panel
+or divider. Closed paths, rectangles, circles, ellipses and polygons are supported,
+including group transforms and sampled Bézier/arc curves. Source units determine
+physical size; unitless SVG coordinates use 96 dpi. The width and height controls
+refer to the actual imported geometry, excluding unused artboard space.
+
+Imported patterns support dragging, numeric position, rotation, independent width
+and height, duplication, removal, and switching between cutting and engraving.
+Circular hole patterns also support insert bosses in either printed mode. Other
+shapes remain ordinary cutouts. Importing preserves only numeric outlines, not
+scripts, embedded images or external references. Uploaded SVG geometry is embedded
+in project files, so the original file is not needed when reopening a project.
+
+Convert text and open strokes to closed paths before importing. Nested islands,
+overlapping contours, self-intersections, clipping and SVG definitions/references
+are rejected with an explanation; simplify the source file first. Curve sampling
+means exported outlines approximate the original curves. Engraving remains an SVG
+feature and is not included in printed STLs.
+
+## Fused body with selected slide-in walls
+
+Choose **Fused body + slide-in walls with cutouts** under Fabrication method.
+The four side walls are classified automatically: a wall with a through-cutout
+or mounting insert pattern becomes a removable printed panel. Walls with no
+physical cutouts remain fused to the base, corner posts and dividers. Engraving
+alone does not detach a wall. Base and lid cutouts do not change wall selection.
+Adding, removing or moving cutouts updates the selection and STL downloads.
+
+The body contains top-entry grooves in its corner posts. Removable walls retain
+the original panel dimensions and print flat with their insert bosses facing up.
+Fit the inserts first, slide the walls down into the body, and attach the lid to
+retain them vertically. A lidless case has no vertical wall retention. Check that
+bosses and installed electronics can pass any dividers along the insertion path.
+Groove clearance defaults to 0.2 mm on initial selection and remains adjustable in
+Corners; test the fit with your printer. The base supports the panels from below.
+
+Downloads include one connected body, only the selected wall panels, and a
+separate lid when enabled. No separate corners are required. Fused dividers have
+no assembly tabs, and removable walls have no divider-tab slots. Preview and
+project files retain this fabrication mode. Tests check watertight solids and
+body/panel clearance for individual, opposite, adjacent and all-four-wall layouts.

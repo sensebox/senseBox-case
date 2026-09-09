@@ -8,13 +8,19 @@ export const extras=[
  {id:'engrave-rect',name:'Engrave rectangle',width:24,height:12,engrave:true},
  {id:'engrave-ellipse',name:'Engrave ellipse / circle',width:12,height:12,engrave:true}
 ];
-export function definition(id){return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id)||extras.find(x=>x.id===id);}
-export function cutoutSize(item){const def=definition(item.type);if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(item.type==='wall-mount')return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
+export function definition(id){if(id==='custom-svg')return {id,name:'Imported SVG'};return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id)||extras.find(x=>x.id===id);}
+export function cutoutSize(item){const def=definition(item.type);if(item.type==='custom-svg')return {w:item.width,h:item.height};if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(item.type==='wall-mount')return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
 export function placedCuts(item,kerf=0){
- const def=definition(item.type);if(!def||def.engrave)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const def=definition(item.type);if(!def||def.engrave||item.svgEngrave)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
  const place=([x,y])=>[item.x+c*(x-w/2)-s*(y-h/2),item.y+s*(x-w/2)+c*(y-h/2)];
  let shapes;
- if(def.paths)shapes=def.paths.map(path=>{const scale=Math.max(.01,1-kerf/(2*path.radius));return {d:path.d,points:path.points.map(([x,y])=>[path.cx+(x-path.cx)*scale,path.cy+(y-path.cy)*scale]),inner:`translate(${path.cx} ${path.cy}) scale(${scale}) translate(${-path.cx} ${-path.cy})`};});
+ if(item.type==='custom-svg')shapes=(item.contours||[]).map(ring=>{
+  let points=ring.map(([x,y])=>[x*w,y*h]);
+  // Offset each edge inward by half the kerf, intersecting adjacent offset lines.
+  if(kerf){const sign=Math.sign(points.reduce((sum,a,i)=>{const b=points[(i+1)%points.length];return sum+a[0]*b[1]-a[1]*b[0];},0));points=points.map((b,i)=>{const a=points[(i+points.length-1)%points.length],d=points[(i+1)%points.length];const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(d[0]-b[0],d[1]-b[1]);const n1=[-(b[1]-a[1])/l1*sign,(b[0]-a[0])/l1*sign],n2=[-(d[1]-b[1])/l2*sign,(d[0]-b[0])/l2*sign],den=1+n1[0]*n2[0]+n1[1]*n2[1];return den>1e-8?[b[0]+(n1[0]+n2[0])*kerf/2/den,b[1]+(n1[1]+n2[1])*kerf/2/den]:b;});}
+  return {d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''};
+ });
+ else if(def.paths)shapes=def.paths.map(path=>{const scale=Math.max(.01,1-kerf/(2*path.radius));return {d:path.d,points:path.points.map(([x,y])=>[path.cx+(x-path.cx)*scale,path.cy+(y-path.cy)*scale]),inner:`translate(${path.cx} ${path.cy}) scale(${scale}) translate(${-path.cx} ${-path.cy})`};});
  else if(item.type==='ventilation')shapes=Array.from({length:item.count},(_,i)=>{
  const x=kerf/2,y=i*item.spacing+kerf/2,points=[[x,y],[w-x,y],[w-x,y+item.height-kerf],[x,y+item.height-kerf]];
  return {d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''};
@@ -45,9 +51,9 @@ export function validateCutouts(q,p,cd){const errors=[];const cuts=q.customCuts|
 
 const escapeXML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function engravingMarkup(q,p){
- return (p.cutouts||[]).filter(item=>item.panel===q.id&&definition(item.type)?.engrave).map(item=>{
+ return (p.cutouts||[]).filter(item=>item.panel===q.id&&(definition(item.type)?.engrave||item.svgEngrave)).map(item=>{
   const {width:w,height:h}=item;
-  const shape=item.type==='engrave-text'
+  const shape=item.type==='custom-svg'?item.contours.map(r=>'<path d="M'+r.map(([x,y])=>`${(x-.5)*w},${(y-.5)*h}`).join('L')+'Z"/>').join(''):item.type==='engrave-text'
    ? `<text x="${-w/2}" y="${h*.3}" font-family="sans-serif" font-size="${h*.8}" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="#0000ff" stroke="none">${escapeXML(item.text||'Text')}</text>`
    : item.type==='engrave-ellipse'?`<ellipse cx="0" cy="0" rx="${w/2}" ry="${h/2}"/>`:`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/>`;
   return `<g transform="translate(${item.x} ${item.y}) rotate(${item.rotation})">${shape}</g>`;
@@ -58,7 +64,7 @@ export function validateDecorations(q,p){
  for(const item of (p.cutouts||[]).filter(item=>item.panel===q.id)) {
   if(item.type==='ventilation'&&(!Number.isInteger(item.count)||item.count<1||item.count>50||!Number.isFinite(item.spacing)||item.spacing<item.height+1))errors.push(`${q.name}: ventilation slots need a count from 1 to 50 and at least 1 mm between slots.`);
   if(item.type==='wall-mount'&&item.width<item.height+1)errors.push(`${q.name}: mounting holes need at least 1 mm between them.`);
-  if(!definition(item.type)?.engrave)continue;
+  if(!definition(item.type)?.engrave&&!item.svgEngrave)continue;
   const a=item.rotation*Math.PI/180;
   const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[item.x+x*item.width/2*Math.cos(a)-y*item.height/2*Math.sin(a),item.y+x*item.width/2*Math.sin(a)+y*item.height/2*Math.cos(a)]);
   if(points.some(pt=>!inside(pt,q.outline)))errors.push(`${q.name}: engraving must stay inside the panel.`);

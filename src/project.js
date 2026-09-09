@@ -1,3 +1,4 @@
+import {validateSVGContours} from './svgImport.js';
 import {boardModels} from './electronics.js';
 import {defaults} from './geometry.js';
 import {defaultMaterial,sheetSizes} from './material.js';
@@ -21,6 +22,8 @@ export function parseProject(text){
   if(typeof value==='number'?!number(incoming):typeof incoming!==typeof value)fail();
   design[key]=incoming;
  }
+ if(design.fullPrint&&design.printedPanels)fail();
+ if(design.mixedWalls&&(!design.fullPrint||design.printedPanels))fail();
  if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert))fail();
  for(const key of ['width','depth','height','thickness','cornerSize','divThickness','divHeight'])if(design[key]<=0)fail();
  for(const axis of ['x','y']){
@@ -44,9 +47,16 @@ export function parseProject(text){
   ids.add(c.id);
   const clean={id:c.id,type:c.type,panel:c.panel};
   for(const key of ['x','y','rotation']){if(!number(c[key]))fail();clean[key]=c[key];}
-  for(const key of ['width','height','clearance','count','spacing','standoff','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
+  for(const key of ['width','height','clearance','count','spacing','standoff','bossHeight','bossFlare','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
   if(!definition(c.type).paths&&(!number(c.width)||!number(c.height)||c.width<=0||c.height<=0||!number(c.clearance)))fail();
   if(c.type==='ventilation'&&(!Number.isInteger(c.count)||c.count<1||c.count>50||!number(c.spacing)))fail();
+  if(c.type==='custom-svg'){
+   try{validateSVGContours(c.contours);}catch{fail();}
+   clean.contours=c.contours.map(r=>r.map(v=>[...v]));
+   if('name' in c){if(typeof c.name!=='string'||c.name.length>200)fail();clean.name=c.name;}
+   if('svgEngrave' in c){if(typeof c.svgEngrave!=='boolean')fail();clean.svgEngrave=c.svgEngrave;}
+  }
+  if('mountInsert' in c){if(c.mountInsert!=='none'&&!inserts.some(i=>i.id===c.mountInsert))fail();clean.mountInsert=c.mountInsert;}
   if('model' in c){if(!boardModels.some(m=>m.id===c.model&&m.pattern===c.type))fail();clean.model=c.model;}
   if('showModel' in c){if(typeof c.showModel!=='boolean')fail();clean.showModel=c.showModel;}
   if('text' in c){if(typeof c.text!=='string'||c.text.length>200)fail();clean.text=c.text;}

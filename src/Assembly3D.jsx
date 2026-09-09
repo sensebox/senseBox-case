@@ -4,7 +4,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createModel,disposeModel} from './model3d.js';
-export default function Assembly3D({p,mesh,explode,showLid,angle}){
+export default function Assembly3D({p,mesh,explode,showLid,angle,printed}){
  const host=useRef(null),runtime=useRef(null),latest=useRef(p),[error,setError]=useState(''),[electronics,setElectronics]=useState(null),[modelError,setModelError]=useState(''),[projection,setProjection]=useState('perspective');latest.current=p;
  useEffect(()=>{
   let cancelled=false;const geometries={};
@@ -46,7 +46,7 @@ export default function Assembly3D({p,mesh,explode,showLid,angle}){
   let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);};animate();
   return()=>{cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);renderer.domElement.removeEventListener('webglcontextlost',lost);if(runtime.current.model)disposeModel(runtime.current.model);renderer.dispose();renderer.domElement.remove();runtime.current=null;};
  },[]);
- useEffect(()=>{const r=runtime.current;if(!r)return;try{const next=createModel(p,mesh,{explode,showLid,electronics});if(r.model){r.scene.remove(r.model);disposeModel(r.model);}r.model=next;r.scene.add(next);}catch{setError('These dimensions could not be displayed. Check the dimensions below or reset the design.');}},[p,mesh,explode,showLid,electronics]);
+ useEffect(()=>{const r=runtime.current;if(!r)return;try{const next=createModel(p,mesh,{explode,showLid,electronics,printed});if(r.model){r.scene.remove(r.model);disposeModel(r.model);}r.model=next;r.scene.add(next);}catch{setError('These dimensions could not be displayed. Check the dimensions below or reset the design.');}},[p,mesh,explode,showLid,electronics,printed]);
  useEffect(()=>{runtime.current?.fit();},[angle]);
  return <div className="three-view"><div className="camera-controls"><label>Projection<select aria-label="Camera projection" value={projection} onChange={e=>{setProjection(e.target.value);runtime.current?.changeProjection(e.target.value);}}><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label>{[['top','Top'],['front','Front'],['right','Right'],['isometric','3D']].map(([name,label])=><button type="button" key={name} onClick={()=>runtime.current?.viewpoint(name)}>{label}</button>)}</div><div ref={host} className="three-canvas"/>{modelError&&p.cutouts.some(c=>boardModel(c))&&<div className="three-error" role="alert">{modelError}</div>}{error?<div className="three-error" role="alert">{error}</div>:<><span className="three-label">{explode?'EXPLODED ASSEMBLY':showLid&&p.lid?'ASSEMBLED CASE':'OPEN CASE'}</span><div className="three-instructions">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan</div></>}</div>;
 }
