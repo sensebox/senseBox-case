@@ -1,6 +1,7 @@
+import {panelThickness} from './thickness.js';
 import {bossSettings} from './mountingBosses.js';
 import {boardModel} from './electronics.js';
-import {cornerDimensions,transformCornerVertex} from './corner.js';
+import {cornerDimensions,transformCornerVertex,wallInterior,wallOutside} from './corner.js';
 import * as THREE from 'three';
 import {panels} from './geometry.js';
 
@@ -14,7 +15,7 @@ export function panelShape(q){
  for(const cut of q.customCuts||[]){const hole=new THREE.Path(cut.points.map(([x,y])=>new THREE.Vector2(x,-y)));hole.closePath();shape.holes.push(hole);}
  return shape;
 }
-export function panelGeometry(q,p){return new THREE.ExtrudeGeometry(panelShape(q),{depth:q.axis?p.divThickness:p.thickness,bevelEnabled:false,curveSegments:24,steps:1});}
+export function panelGeometry(q,p){return new THREE.ExtrudeGeometry(panelShape(q),{depth:panelThickness(p,q),bevelEnabled:false,curveSegments:24,steps:1});}
 export function disposeModel(group){group.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();});group.clear();}
 export function createModel(p,triangles,{explode=false,showLid=false,electronics=null,printed=null}={}){
  const cd=cornerDimensions(p);const group=new THREE.Group(),e=explode&&!p.fullPrint?Math.max(12,p.thickness*3):0;
@@ -24,10 +25,10 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
   let basis,origin;
   if(q.id==='base'){basis=horizontal;origin=[0,-p.thickness-e,0];}
   else if(q.id==='lid'){basis=horizontal;origin=[0,p.height+e*2,0];}
-  else if(q.id==='front'){basis=long;origin=[cd.setback,p.height,e-cd.wallOffset];}
-  else if(q.id==='back'){basis=long;origin=[cd.setback,p.height,-p.depth+cd.interior-e];}
-  else if(q.id==='left'){basis=short;origin=[cd.wallOffset-e,p.height,-cd.setback];}
-  else if(q.id==='right'){basis=short;origin=[p.width-cd.interior+e,p.height,-cd.setback];}
+  else if(q.id==='front'){basis=long;origin=[cd.setback,p.height,e-wallOutside(p,q.id)];}
+  else if(q.id==='back'){basis=long;origin=[cd.setback,p.height,-p.depth+wallInterior(p,q.id)-e];}
+  else if(q.id==='left'){basis=short;origin=[wallOutside(p,q.id)-e,p.height,-cd.setback];}
+  else if(q.id==='right'){basis=short;origin=[p.width-wallInterior(p,q.id)+e,p.height,-cd.setback];}
   else {const start=q.origin;
    if(q.axis==='x'){basis=short;origin=[q.at-p.divThickness/2,p.divHeight+e,-start];}
    else{basis=long;origin=[start,p.divHeight+e*1.5,-q.at+p.divThickness/2];}
@@ -37,7 +38,7 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
   const m=new THREE.Matrix4().makeBasis(...basis.map(v=>new THREE.Vector3(...v)));m.setPosition(...origin);object.applyMatrix4(m);
   if(!p.fullPrint&&!p.printedPanels)object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
   if((p.printedPanels||p.mixedWalls)&&printed?.panels?.[q.id]){
-   const data=printed.panels[q.id],side=['lid','back','right'].includes(q.id)?-1:1,thickness=q.axis?p.divThickness:p.thickness;
+   const data=printed.panels[q.id],side=['lid','back','right'].includes(q.id)?-1:1,thickness=panelThickness(p,q);
    const positions=data.positions.slice(),indices=data.indices.slice();
    for(let i=0;i<positions.length;i+=3){positions[i+1]*=-1;positions[i+2]=side>0?positions[i+2]:thickness-positions[i+2];}
    if(side>0)for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
@@ -50,7 +51,7 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
    const board=new THREE.Mesh(source.clone(),new THREE.MeshStandardMaterial({color:0x23766b,roughness:.7,side:THREE.DoubleSide}));
    board.name=model.name;
    const side=['lid','back','right'].includes(q.id)?-1:1;
-   board.position.set(cutout.x,-cutout.y,(side>0?(q.axis?p.divThickness:p.thickness):0)+side*(((p.fullPrint||p.printedPanels)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
+   board.position.set(cutout.x,-cutout.y,(side>0?panelThickness(p,q):0)+side*(((p.fullPrint||p.printedPanels)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
    board.rotation.z=-cutout.rotation*Math.PI/180;
    // Rotate about the model's mounting centre, after the cutout orientation.
    for(const axis of ['X','Y','Z'])if(cutout['modelRotation'+axis])board['rotate'+axis](cutout['modelRotation'+axis]*Math.PI/180);

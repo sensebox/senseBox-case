@@ -284,3 +284,29 @@ separate lid when enabled. No separate corners are required. Fused dividers have
 no assembly tabs, and removable walls have no divider-tab slots. Preview and
 project files retain this fabrication mode. Tests check watertight solids and
 body/panel clearance for individual, opposite, adjacent and all-four-wall layouts.
+
+## Printed wall thickness
+
+In printed modes, **Case → Printed wall thickness** controls the actual straight
+wall thickness, independently of **Base / lid thickness**. Values from 0.6 to
+12 mm are accepted; choose a printable value for your nozzle and material.
+Fused wall outer faces align with the base edges. Reducing wall thickness
+moves the inner faces outward to increase usable interior space. Removable
+slide-in walls retain the inset required by their corner grooves. Corner posts
+remain thicker locally for the screw/insert pockets.
+
+This setting applies to fused walls, separate printed panels and mixed-mode
+slide-in walls. Grooves, divider end tabs, cutouts and component placement follow
+the chosen wall thickness. Laser-cut mode continues to use sheet thickness.
+Printed walls no longer include the extra corner-offset material in their
+thickness. Older project files without this setting use 3 mm printed walls.
+
+### Moving corner insert pockets inward
+
+**Corners → Hole inward offset** moves each corner pocket and its matching
+base/lid screw holes toward the centre of the case along both axes. Pocket
+diameter and depth remain unchanged. The displayed centre distance is measured
+from the outer edges. Zero restores the original placement; the offset is saved
+in project files. Export validation requires at least 1 mm of material around
+adjusted pockets. Separate grooved corners have less room for adjustment than
+solid posts; increase reference body size if the chosen offset does not fit.

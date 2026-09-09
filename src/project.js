@@ -25,7 +25,7 @@ export function parseProject(text){
  if(design.fullPrint&&design.printedPanels)fail();
  if(design.mixedWalls&&(!design.fullPrint||design.printedPanels))fail();
  if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert))fail();
- for(const key of ['width','depth','height','thickness','cornerSize','divThickness','divHeight'])if(design[key]<=0)fail();
+ for(const key of ['width','depth','height','thickness','printedWallThickness','cornerSize','divThickness','divHeight'])if(design[key]<=0)fail();
  for(const axis of ['x','y']){
   const count=design[axis==='x'?'nx':'ny'];if(!Number.isInteger(count)||count<0||count>12)fail();
   const positions=data.design[axis+'Positions']??null;

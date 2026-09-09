@@ -1,3 +1,4 @@
+import {panelThickness} from './thickness.js';
 import {panels} from './geometry.js';
 import {mountingBosses} from './mountingBosses.js';
 
@@ -10,7 +11,7 @@ export function createPrintedPanels(p,wasm,selected=null){
  try{
   const result={panels:{}};
   for(const q of panels({...p,kerf:0}).filter(q=>!selected||selected.includes(q.id))){
-   const thickness=q.axis?p.divThickness:p.thickness;
+   const thickness=panelThickness(p,q);
    let solid=extrude(q.outline,thickness);
    const bosses=mountingBosses(p,q),replaced=new Set(bosses.map(b=>b.owner));
    const cuts=[...q.holes.map(c=>circle(c.x,c.y,c.r)),...(p.mixedWalls?[]:q.rects).map(r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]),...q.customCuts.filter(c=>!replaced.has(c.owner)).map(c=>c.points)].map(points=>move(extrude(points,thickness+2*eps),[0,0,-eps]));

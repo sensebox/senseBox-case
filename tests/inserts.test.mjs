@@ -70,3 +70,16 @@ test('fitting inserts preserve the corner profile; only larger bores trigger gro
  const roomy={...defaults,cornerSize:30};
  assert.equal(cornerDimensions({...roomy,insert:'m4'}).footprint,cornerDimensions(roomy).footprint);
 });
+
+test('inward adjustment moves printed pockets and matching panel holes without resizing bores',()=>{
+ for(const fullPrint of [false,true]){
+  const p={...defaults,fullPrint,insert:'m3',width:200,depth:160,cornerSize:fullPrint?11:16,printedWallThickness:1,cornerHoleOffset:fullPrint?1.5:.5};
+  const before=cornerDimensions({...p,cornerHoleOffset:0}),after=cornerDimensions(p);
+  assert.deepEqual(validate(p),[]);
+  assert.equal(after.bore,before.bore);assert.equal(after.footprint,before.footprint);
+  assert.ok(Math.abs(after.screwInset-before.screwInset-p.cornerHoleOffset)<1e-8);
+  const v=transformCornerVertex(p,[2.5,4.5,0]);assert.ok(Math.abs(v[0]+after.bore/2-after.screwInset)<1e-8);assert.equal(v[1],after.screwInset);
+  assert.equal(panels(p).find(q=>q.id==='lid').holes[0].x,after.screwInset);
+ }
+ assert.ok(validate({...defaults,fullPrint:true,insert:'m3',cornerHoleOffset:10}).some(e=>e.includes('offset')));
+});

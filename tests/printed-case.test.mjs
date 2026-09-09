@@ -43,7 +43,7 @@ test('cutouts remove the expected material from base, walls, dividers and lid',(
   const q=panels(p).find(q=>q.id===panel);
   const cutout={id:'opening',type:'qwiic',panel,x:q.w/3,y:q.h/2,rotation:0,width:7,height:3,clearance:0};
   const printed=createPrintedCase({...p,cutouts:[cutout]},wasm);
-  const depth=panel==='lid'||panel==='base'?p.thickness:q.axis?p.divThickness:cd.interior;
+  const depth=panel==='lid'||panel==='base'?p.thickness:q.axis?p.divThickness:p.printedWallThickness;
   const difference=panel==='lid'?plain.lid.volume-printed.lid.volume:plain.body.volume-printed.body.volume;
   assert.ok(Math.abs(difference-21*depth)<.001,`${panel}: removed ${difference}, expected ${21*depth}`);
   checkMesh(printed.body);

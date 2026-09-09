@@ -1,8 +1,9 @@
+import {wallThickness} from './thickness.js';
 import {mountingBosses} from './mountingBosses.js';
 import {selectedInsert,screwDiameter} from './inserts.js';
 import {placedCuts,cutMarkup,validateCutouts,engravingMarkup,validateDecorations} from './cutouts.js';
-import {cornerDimensions,transformCornerVertex} from './corner.js';
-export const defaults={cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
+import {cornerDimensions,transformCornerVertex,wallInterior} from './corner.js';
+export const defaults={cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,printedWallThickness:3,cornerHoleOffset:0,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
 const f=n=>+n.toFixed(4);
 export function tabLevels(p){return [p.tabInset,p.divHeight-p.tabInset-p.tabHeight];}
 export function divPositions(p,axis){const inside=cornerDimensions(p).interior;const custom=p[axis+'Positions'];if(Array.isArray(custom))return custom.map(v=>inside+v*(p[axis==='x'?'width':'depth']-2*inside)).sort((a,b)=>a-b);let n=p[axis==='x'?'nx':'ny'];let len=p[axis==='x'?'width':'depth']-2*inside;return Array.from({length:n},(_,i)=>inside+len*(i+1)/(n+1));}
@@ -10,8 +11,8 @@ export function dividerSegments(p){
  const inside=cornerDimensions(p).interior;
  return ['x','y'].flatMap(axis=>divPositions(p,axis).map((at,index)=>{
   const span=p[axis+'Spans']?.[index],opposite=divPositions(p,axis==='x'?'y':'x');
-  const start=span?.side==='end'?opposite[span.target]+p.divThickness/2:inside;
-  const end=span?.side==='start'?opposite[span.target]-p.divThickness/2:p[axis==='x'?'depth':'width']-inside;
+  const start=span?.side==='end'?opposite[span.target]+p.divThickness/2:wallInterior(p,axis==='x'?'front':'left');
+  const end=span?.side==='start'?opposite[span.target]-p.divThickness/2:p[axis==='x'?'depth':'width']-wallInterior(p,axis==='x'?'back':'right');
   return {axis,at,index,start,end,startWall:span?.side!=='end',endWall:span?.side!=='start',span};
  }));
 }
@@ -20,7 +21,7 @@ export function compartmentCount(p){
  return 1+segments.length+segments.filter(a=>a.axis==='x').reduce((sum,a)=>sum+segments.filter(b=>b.axis==='y'&&b.at>a.start&&b.at<a.end&&a.at>b.start&&a.at<b.end).length,0);
 }
 export function panels(p){let {width:w,depth:d,height:h,thickness:t,overlap:o,kerf:k}=p;const cd=cornerDimensions(p),inside=cd.interior;o=cd.setback;let data=[{id:'base',name:'Base',w,h:d,ch:p.chamfer},{id:'lid',name:'Lid',w,h:d,ch:p.chamfer},{id:'front',name:'Front',w:w-2*o,h},{id:'back',name:'Back',w:w-2*o,h},{id:'left',name:'Left',w:d-2*o,h},{id:'right',name:'Right',w:d-2*o,h}].filter(x=>x.id!=='lid'||p.lid);const segments=dividerSegments(p);
-segments.forEach(segment=>{const {axis,at,index,start,end,startWall,endWall}=segment;const leftTab=startWall?(p.wallTabs?t:0):p.divThickness,rightTab=endWall?(p.wallTabs?t:0):p.divThickness;data.push({...segment,id:'d'+axis+index,name:`${axis.toUpperCase()} divider ${index+1}`,w:end-start-p.clearance+leftTab+rightTab,h:p.divHeight,leftTab,rightTab,origin:start+p.clearance/2-leftTab});});
+segments.forEach(segment=>{const {axis,at,index,start,end,startWall,endWall}=segment;const leftTab=startWall?(p.wallTabs?wallThickness(p):0):p.divThickness,rightTab=endWall?(p.wallTabs?wallThickness(p):0):p.divThickness;data.push({...segment,id:'d'+axis+index,name:`${axis.toUpperCase()} divider ${index+1}`,w:end-start-p.clearance+leftTab+rightTab,h:p.divHeight,leftTab,rightTab,origin:start+p.clearance/2-leftTab});});
 let y=0;return data.map(q=>{q.x=p.gap;q.y=y+p.gap;y+=q.h+p.gap;let holes=[];if(q.ch!==undefined)for(let x of [cd.screwInset,q.w-cd.screwInset])for(let yy of [cd.screwInset,q.h-cd.screwInset])holes.push({x,y:yy,r:screwDiameter(p)/2});
 q.holes=holes;
 // Export and 3D preview share this outline and these cutouts.
@@ -52,9 +53,16 @@ q.customCuts=(p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>placedCuts(c))
 return q;});}
 export function panelMarkup(q,p){return `<path d="${q.path}"/>`+q.holes.map(v=>`<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(Math.max(.01,v.r-p.kerf/2))}"/>`).join('')+q.extra+(q.customSVG||'');}
 export function svg(p,selected){let all=panels(p);if(selected)all=all.filter(q=>q.id===selected).map(q=>({...q,x:p.gap,y:p.gap}));let w=Math.max(...all.map(q=>q.w))+2*p.gap,h=Math.max(...all.map(q=>q.y+q.h))+p.gap;return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map(q=>`<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q,p)}</g>`).join('')}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map(q=>`<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q,p)}</g>`).join('')}</g></svg>`;}
-export function validate(p){if(p.fullPrint||p.printedPanels)p={...p,kerf:0};const cd=cornerDimensions(p);let e=[];if(!p.fullPrint&&selectedInsert(p)&&p.height<2*cd.endDepth+2)e.push(`Increase body height to at least ${(2*cd.endDepth+2).toFixed(1)} mm for the selected insert pockets and 2 mm between them.`);if(p.width<=2*cd.footprint+10||p.depth<=2*cd.footprint+10)e.push('Increase width or depth: corners need at least 10 mm between them.');if(p.height<16)e.push('Corner height must be at least 16 mm to preserve its end features.');if(cd.setback>=cd.footprint||cd.setback<cd.interior)e.push('Panel overlap must be at least the panel thickness and less than the corner footprint.');if(p.divHeight>p.height||p.divHeight<5)e.push('Divider height must be between 5 mm and the body height.');if(p.kerf>=Math.min(screwDiameter(p),p.divThickness))e.push('Kerf must be smaller than holes and divider thickness.');if(p.chamfer>Math.min(p.width,p.depth)/2)e.push('Chamfer is too large.');for(let axis of ['x','y']){let pos=divPositions(p,axis),length=p[axis==='x'?'width':'depth'];if(pos.some((v,i)=>!Number.isFinite(v)||v-p.divThickness/2<cd.interior||v+p.divThickness/2>length-cd.interior))e.push('A divider is outside the usable interior. Move it away from the wall.');if(pos.some((v,i)=>i>0&&v-pos[i-1]<=p.divThickness+p.clearance+1))e.push('Dividers are too closely spaced. Leave at least 1 mm between joints.');}if(!p.fullPrint&&((p.wallTabs&&(p.nx+p.ny)>0)||dividerSegments(p).some(s=>s.span))){
+export function validate(p){if(p.fullPrint||p.printedPanels)p={...p,kerf:0};const cd=cornerDimensions(p);let e=[];
+if(p.cornerHoleOffset){
+ const radius=cd.bore/2,inset=cd.screwInset;
+ const innerLimit=p.fullPrint&&!p.mixedWalls?cd.footprint:8*cd.scale+cd.delta;
+ const chamfer=p.fullPrint?p.chamfer:4*cd.scale;
+ if(!Number.isFinite(p.cornerHoleOffset)||p.cornerHoleOffset<0||inset-radius<1||innerLimit-inset-radius<1||(2*inset-chamfer)/Math.SQRT2-radius<1)e.push('Corner hole offset leaves less than 1 mm of material around the pocket. Reduce the offset or increase reference body size.');
+}
+if((p.fullPrint||p.printedPanels)&&(!Number.isFinite(p.printedWallThickness)||p.printedWallThickness<.6||p.printedWallThickness>12))e.push('Printed wall thickness must be between 0.6 and 12 mm.');if(!p.fullPrint&&selectedInsert(p)&&p.height<2*cd.endDepth+2)e.push(`Increase body height to at least ${(2*cd.endDepth+2).toFixed(1)} mm for the selected insert pockets and 2 mm between them.`);if(p.width<=2*cd.footprint+10||p.depth<=2*cd.footprint+10)e.push('Increase width or depth: corners need at least 10 mm between them.');if(p.height<16)e.push('Corner height must be at least 16 mm to preserve its end features.');if(cd.setback>=cd.footprint||cd.setback<cd.interior)e.push('Panel overlap must be at least the panel thickness and less than the corner footprint.');if(p.divHeight>p.height||p.divHeight<5)e.push('Divider height must be between 5 mm and the body height.');if(p.kerf>=Math.min(screwDiameter(p),p.divThickness))e.push('Kerf must be smaller than holes and divider thickness.');if(p.chamfer>Math.min(p.width,p.depth)/2)e.push('Chamfer is too large.');for(let axis of ['x','y']){let pos=divPositions(p,axis),length=p[axis==='x'?'width':'depth'];if(pos.some((v,i)=>!Number.isFinite(v)||v-p.divThickness/2<cd.interior||v+p.divThickness/2>length-cd.interior))e.push('A divider is outside the usable interior. Move it away from the wall.');if(pos.some((v,i)=>i>0&&v-pos[i-1]<=p.divThickness+p.clearance+1))e.push('Dividers are too closely spaced. Leave at least 1 mm between joints.');}if(!p.fullPrint&&((p.wallTabs&&(p.nx+p.ny)>0)||dividerSegments(p).some(s=>s.span))){
  if(p.tabInset<1||p.tabHeight<1||2*(p.tabInset+p.tabHeight)+p.clearance>=p.divHeight)e.push('Tabs need at least 1 mm end margins and space between them. Reduce tab height or increase divider height.');
- if(p.wallTabs&&p.clearance>=p.thickness)e.push('End clearance must be smaller than the wall thickness for tab engagement.');
+ if(p.wallTabs&&p.clearance>=wallThickness(p))e.push('End clearance must be smaller than the wall thickness for tab engagement.');
  if(p.wallTabs)for(const axis of ['x','y'])for(const at of divPositions(p,axis))if(Math.min(at,p[axis==='x'?'width':'depth']-at)<cd.footprint+(p.divThickness+p.clearance)/2+1)e.push('A divider attachment is too close to a printed corner. Use fewer dividers or enlarge the case.');
 }
 for(const c of p.cutouts||[]){if(!Number.isFinite(c.x)||!Number.isFinite(c.y)||!Number.isFinite(c.rotation))e.push('Cutout positions must be finite numbers.');if(c.width!==undefined&&(!Number.isFinite(c.width)||!Number.isFinite(c.height)||c.width<=p.kerf||c.height<=p.kerf))e.push('Cable outlet dimensions must exceed laser kerf.');}

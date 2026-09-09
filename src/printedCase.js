@@ -1,7 +1,8 @@
+import {wallThickness} from './thickness.js';
 import {removableWalls} from './mixedWalls.js';
 import {createPrintedPanels} from './printedPanels.js';
 import {mountingBosses} from './mountingBosses.js';
-import {cornerDimensions} from './corner.js';
+import {cornerDimensions,wallInterior} from './corner.js';
 import {panels,dividerSegments} from './geometry.js';
 
 // All manufacturing coordinates are millimetres: X/Y on the bed, Z upwards.
@@ -21,8 +22,10 @@ export function createPrintedCase(p,wasm){
  const all=panels({...p,kerf:0}),base=all.find(q=>q.id==='base');
  try{
   if(p.width<=2*cd.footprint||p.depth<=2*cd.footprint||p.height<=cd.endDepth+1)throw new Error('Increase the case dimensions to leave room for the printed walls and lid pockets.');
-  const outer=section(base.outline),inner=section(rect(cd.interior,cd.interior,p.width-2*cd.interior,p.depth-2*cd.interior));
-  const walls=move(keep(keep(outer.subtract(inner)).extrude(p.height)),[0,0,t]);
+  const left=wallInterior(p,'left'),right=wallInterior(p,'right'),front=wallInterior(p,'front'),back=wallInterior(p,'back');
+  const outer=section(base.outline),inner=section(rect(left,front,p.width-left-right,p.depth-front-back));
+  const wallOuter=outer;
+  const walls=move(keep(keep(wallOuter.subtract(inner)).extrude(p.height)),[0,0,t]);
   const solids=[keep(outer.extrude(t)),walls];
   // Continuous corner posts replace the separate grooved corner pieces.
   for(const x of [0,p.width-cd.footprint])for(const y of [0,p.depth-cd.footprint])solids.push(box([cd.footprint,cd.footprint,p.height],[x,y,t]));
@@ -45,7 +48,7 @@ export function createPrintedCase(p,wasm){
     const windowStart=far?transverse-cd.interior-eps:-eps;
     const grooveStart=(far?transverse-cd.interior:cd.wallOffset)-clearance/2;
     const window=alongX?box([length-2*cd.footprint,cd.interior+2*eps,p.height+eps],[cd.footprint,windowStart,t]):box([cd.interior+2*eps,length-2*cd.footprint,p.height+eps],[windowStart,cd.footprint,t]);
-    const groove=alongX?box([length-2*cd.setback+clearance,t+clearance,p.height+eps],[cd.setback-clearance/2,grooveStart,t]):box([t+clearance,length-2*cd.setback+clearance,p.height+eps],[grooveStart,cd.setback-clearance/2,t]);
+    const groove=alongX?box([length-2*cd.setback+clearance,wallThickness(p)+clearance,p.height+eps],[cd.setback-clearance/2,grooveStart,t]):box([wallThickness(p)+clearance,length-2*cd.setback+clearance,p.height+eps],[grooveStart,cd.setback-clearance/2,t]);
     gaps.push(window,groove);
    }
    body=keep(body.subtract(keep(Manifold.union(gaps))));
@@ -63,10 +66,10 @@ export function createPrintedCase(p,wasm){
     u=short?[0,1,0]:[1,0,0];v=[0,0,-1];
     const side=['back','right'].includes(q.id)?-1:1;
     normal=short?[side,0,0]:[0,side,0];
-    if(q.id==='front')origin=[cd.setback+boss.x,cd.interior-eps,t+p.height-boss.y];
-    else if(q.id==='back')origin=[cd.setback+boss.x,p.depth-cd.interior+eps,t+p.height-boss.y];
-    else if(q.id==='left')origin=[cd.interior-eps,cd.setback+boss.x,t+p.height-boss.y];
-    else if(q.id==='right')origin=[p.width-cd.interior+eps,cd.setback+boss.x,t+p.height-boss.y];
+    if(q.id==='front')origin=[cd.setback+boss.x,wallInterior(p,q.id)-eps,t+p.height-boss.y];
+    else if(q.id==='back')origin=[cd.setback+boss.x,p.depth-wallInterior(p,q.id)+eps,t+p.height-boss.y];
+    else if(q.id==='left')origin=[wallInterior(p,q.id)-eps,cd.setback+boss.x,t+p.height-boss.y];
+    else if(q.id==='right')origin=[p.width-wallInterior(p,q.id)+eps,cd.setback+boss.x,t+p.height-boss.y];
     else if(q.axis==='x')origin=[q.at+p.divThickness/2-eps,q.origin+boss.x,t+p.divHeight-boss.y];
     else origin=[q.origin+boss.x,q.at+p.divThickness/2-eps,t+p.divHeight-boss.y];
    }
@@ -79,12 +82,12 @@ export function createPrintedCase(p,wasm){
   for(const q of all.filter(q=>q.id!=='lid'&&!removable.includes(q.id)))for(const cut of q.customCuts.filter(c=>!replaced.has(c.owner))){
    if(q.id==='base'){bodyCuts.push(move(cutSolid(cut,t+2*eps),[0,0,-eps]));continue;}
    const short=q.axis==='x'||['left','right'].includes(q.id);
-   const depth=q.axis?p.divThickness:cd.interior;
+   const depth=q.axis?p.divThickness:wallInterior(p,q.id);
    let origin;
    if(q.id==='front')origin=[cd.setback,-eps,t+p.height];
-   else if(q.id==='back')origin=[cd.setback,p.depth-cd.interior-eps,t+p.height];
+   else if(q.id==='back')origin=[cd.setback,p.depth-wallInterior(p,q.id)-eps,t+p.height];
    else if(q.id==='left')origin=[-eps,cd.setback,t+p.height];
-   else if(q.id==='right')origin=[p.width-cd.interior-eps,cd.setback,t+p.height];
+   else if(q.id==='right')origin=[p.width-wallInterior(p,q.id)-eps,cd.setback,t+p.height];
    else if(q.axis==='x')origin=[q.at-p.divThickness/2-eps,q.origin,t+p.divHeight];
    else origin=[q.origin,q.at-p.divThickness/2-eps,t+p.divHeight];
    const shape=extrude(cut.points.map(([x,y])=>[x,-y]),depth+2*eps);
