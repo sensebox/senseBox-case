@@ -79,3 +79,36 @@ test('corner clearance covers the full corner footprint on horizontal and side p
   }
  }
 });
+
+test('SKÅDIS mounting produces spaced circular holes and rejects incompatible placements',()=>{
+ for(const width of [40,80])for(const rotation of [0,90]){
+  const c=item('skadis-mount',{width,height:4.5,clearance:0,rotation});
+  const cuts=placedCuts(c),centres=cuts.map(c=>{const b=bounds(c.points);return [(b.x0+b.x1)/2,(b.y0+b.y1)/2];});
+  assert.equal(cuts.length,2);
+  assert(Math.abs(Math.hypot(centres[0][0]-centres[1][0],centres[0][1]-centres[1][1])-width)<1e-8);
+  for(const mode of [{},{fullPrint:true},{printedPanels:true},{fullPrint:true,mixedWalls:true}])
+   assert.deepEqual(validate({...p0,...mode,cutouts:[c]}),[]);
+  assert(svg({...p0,cutouts:[c]}).includes(cuts[0].d));
+ }
+ for(const change of [{width:45},{rotation:37},{height:6}]){
+  assert(validate({...p0,cutouts:[item('skadis-mount',{width:40,height:4.5,clearance:0,...change})]}).some(e=>e.includes('SKÅDIS')));
+ }
+});
+
+test('single keyhole mounting exports one connected opening with a narrow upper slot',()=>{
+ const c=item('keyhole-mount',{width:7,height:14,slotWidth:3,clearance:0});
+ const cuts=placedCuts(c);assert.equal(cuts.length,1);
+ const b=bounds(cuts[0].points);
+ assert(Math.abs(b.y0-(c.y-7))<.001);
+ assert(Math.abs(b.y1-(c.y+7))<.01);
+ const upper=cuts[0].points.filter(v=>v[1]<c.y);
+ assert(upper.every(v=>Math.abs(v[0]-c.x)<=1.501));
+ for(const mode of [{},{fullPrint:true},{printedPanels:true},{fullPrint:true,mixedWalls:true}])
+  assert.deepEqual(validate({...p0,...mode,cutouts:[c]}),[]);
+ assert(svg({...p0,cutouts:[c]}).includes(cuts[0].d));
+ const shrunk=bounds(placedCuts(c,.2)[0].points);
+ assert(shrunk.y0>b.y0&&shrunk.y1<b.y1);
+ assert(validate({...p0,cutouts:[{...c,slotWidth:8}]}).some(e=>e.includes('keyhole')));
+ const q=panels({...p0,cutouts:[c]}).find(q=>q.id==='front'),g=panelGeometry(q,p0);
+ assert([...g.attributes.position.array].every(Number.isFinite));g.dispose();
+});

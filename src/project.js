@@ -39,6 +39,15 @@ export function parseProject(text){
    return {side:span.side,target:span.target};
   });
  }
+ for(const side of ['Front','Right','Back','Left'])if(design['base'+side]<0||design['base'+side]>200)fail();
+ const profiles=data.design.baseProfiles??{};
+ if(!object(profiles))fail();
+ if(data.design.baseProfiles!==undefined)design.baseProfiles={};
+ for(const side of ['front','right','back','left'])if(side in profiles){
+  const values=profiles[side];
+  if(!Array.isArray(values)||values.length!==5||values.some(v=>!number(v)||v<0||v>1))fail();
+  design.baseProfiles[side]=[...values];
+ }
  const cutouts=data.design.cutouts??[];
  if(!Array.isArray(cutouts)||cutouts.length>1000)fail();
  const ids=new Set();
@@ -47,7 +56,7 @@ export function parseProject(text){
   ids.add(c.id);
   const clean={id:c.id,type:c.type,panel:c.panel};
   for(const key of ['x','y','rotation']){if(!number(c[key]))fail();clean[key]=c[key];}
-  for(const key of ['width','height','clearance','count','spacing','standoff','bossHeight','bossFlare','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
+  for(const key of ['width','height','slotWidth','clearance','count','spacing','standoff','bossHeight','bossFlare','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
   if(!definition(c.type).paths&&(!number(c.width)||!number(c.height)||c.width<=0||c.height<=0||!number(c.clearance)))fail();
   if(c.type==='ventilation'&&(!Number.isInteger(c.count)||c.count<1||c.count>50||!number(c.spacing)))fail();
   if(c.type==='custom-svg'){

@@ -4,13 +4,15 @@ export {catalog};
 export const outlets=[{id:'jst-ph4',name:'JST-PH 4-pin cable outlet',width:9.8,height:4.5,source:'https://www.jst-mfg.com/product/pdf/eng/ePH.pdf'},{id:'qwiic',name:'Qwiic / JST-SH 4-pin cable outlet',width:7,height:2.8,source:'https://www.jst-mfg.com/product/pdf/eng/eSH.pdf'}];
 export const extras=[
  {id:'ventilation',name:'Ventilation slots',width:24,height:2,count:5,spacing:4},
+ {id:'skadis-mount',name:'SKÅDIS screw mounting',width:40,height:4.5},
+ {id:'keyhole-mount',name:'Single nail mounting (keyhole)',width:7,height:14},
  {id:'wall-mount',name:'Wall mounting holes',width:30,height:4},
  {id:'engrave-text',name:'Engrave text',width:30,height:6,engrave:true},
  {id:'engrave-rect',name:'Engrave rectangle',width:24,height:12,engrave:true},
  {id:'engrave-ellipse',name:'Engrave ellipse / circle',width:12,height:12,engrave:true}
 ];
 export function definition(id){if(id==='custom-svg')return {id,name:'Imported SVG'};return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id)||extras.find(x=>x.id===id);}
-export function cutoutSize(item){const def=definition(item.type);if(item.type==='custom-svg')return {w:item.width,h:item.height};if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(item.type==='wall-mount')return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
+export function cutoutSize(item){const def=definition(item.type);if(['custom-svg','keyhole-mount'].includes(item.type))return {w:item.width,h:item.height};if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(['wall-mount','skadis-mount'].includes(item.type))return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
 export function placedCuts(item,kerf=0){
  const def=definition(item.type);if(!def||def.engrave||item.svgEngrave)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
  const place=([x,y])=>[item.x+c*(x-w/2)-s*(y-h/2),item.y+s*(x-w/2)+c*(y-h/2)];
@@ -22,11 +24,20 @@ export function placedCuts(item,kerf=0){
   return {d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''};
  });
  else if(def.paths)shapes=def.paths.map(path=>{const scale=Math.max(.01,1-kerf/(2*path.radius));return {d:path.d,points:path.points.map(([x,y])=>[path.cx+(x-path.cx)*scale,path.cy+(y-path.cy)*scale]),inner:`translate(${path.cx} ${path.cy}) scale(${scale}) translate(${-path.cx} ${-path.cy})`};});
+ else if(item.type==='keyhole-mount'){
+  const r=Math.max(.01,(w-kerf)/2),slot=Math.max(.01,((item.slotWidth??3)-kerf)/2);
+  const cx=w/2,cy=h-w/2,top=(item.slotWidth??3)/2;
+  const a=Math.acos(Math.min(.999999,slot/r)),join=cy-r*Math.sin(a);
+  const points=Array.from({length:81},(_,i)=>{const t=-a+(Math.PI+2*a)*i/80;return [cx+r*Math.cos(t),cy+r*Math.sin(t)];});
+  points.push([cx-slot,top]);
+  for(let i=1;i<=32;i++){const t=Math.PI+Math.PI*i/32;points.push([cx+slot*Math.cos(t),top+slot*Math.sin(t)]);}
+  shapes=[{d:`M${cx+slot},${join}A${r},${r} 0 1,1 ${cx-slot},${join}L${cx-slot},${top}A${slot},${slot} 0 0,1 ${cx+slot},${top}Z`,points,inner:''}];
+ }
  else if(item.type==='ventilation')shapes=Array.from({length:item.count},(_,i)=>{
  const x=kerf/2,y=i*item.spacing+kerf/2,points=[[x,y],[w-x,y],[w-x,y+item.height-kerf],[x,y+item.height-kerf]];
  return {d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''};
  });
- else if(item.type==='wall-mount')shapes=[item.height/2,w-item.height/2].map(cx=>{
+ else if(['wall-mount','skadis-mount'].includes(item.type))shapes=[item.height/2,w-item.height/2].map(cx=>{
  const cy=h/2,r=(item.height-kerf)/2;
  const points=Array.from({length:64},(_,i)=>[cx+r*Math.cos(i*Math.PI/32),cy+r*Math.sin(i*Math.PI/32)]);
  return {d:`M${cx-r},${cy}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0Z`,points,inner:''};
@@ -59,7 +70,13 @@ export function assemblyObstacles(q,p,cd){
  }
  return result.filter(r=>r.w>0&&r.h>0);
 }
-export function validateCutouts(q,p,cd){const errors=[];const cuts=q.customCuts||[];const rect=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];const existing=[...q.holes.map(c=>Array.from({length:64},(_,i)=>[c.x+c.r*Math.cos(i*Math.PI/32),c.y+c.r*Math.sin(i*Math.PI/32)])),...q.rects.map(rect)];
+export function validateCutouts(q,p,cd){const errors=[];
+ for(const item of (p.cutouts||[]).filter(c=>c.panel===q.id&&c.type==='skadis-mount')){
+  if(q.axis)errors.push('SKÅDIS mounting must be on an exterior panel.');
+  if(item.width<40||item.width%40!==0)errors.push('SKÅDIS hole spacing must be a multiple of 40 mm.');
+  if(item.rotation%90!==0)errors.push('SKÅDIS mounting rotation must be a multiple of 90°.');
+  if(item.height<3||item.height>4.8)errors.push('SKÅDIS screw hole diameter must be between 3 and 4.8 mm.');
+ }const cuts=q.customCuts||[];const rect=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];const existing=[...q.holes.map(c=>Array.from({length:64},(_,i)=>[c.x+c.r*Math.cos(i*Math.PI/32),c.y+c.r*Math.sin(i*Math.PI/32)])),...q.rects.map(rect)];
  for(let i=0;i<cuts.length;i++){const cut=cuts[i];if(cut.points.some(pt=>!inside(pt,q.outline)||q.outline.some((a,j)=>distance(pt,a,q.outline[(j+1)%q.outline.length])<1)))errors.push(`${q.name}: ${cut.label} needs 1 mm clearance from the panel edge.`);
   if(existing.some(poly=>nearPolygons(cut.points,poly)))errors.push(`${q.name}: ${cut.label} overlaps or is too close to another hole or divider slot.`);
   if(cuts.slice(0,i).some(other=>nearPolygons(cut.points,other.points)))errors.push(`${q.name}: added cutouts overlap or are too close together.`);
@@ -80,8 +97,9 @@ export function engravingMarkup(q,p){
 export function validateDecorations(q,p){
  const errors=[];
  for(const item of (p.cutouts||[]).filter(item=>item.panel===q.id)) {
+  if(item.type==='keyhole-mount'&&(!Number.isFinite(item.slotWidth??3)||(item.slotWidth??3)<1||item.width<(item.slotWidth??3)+1||item.height<item.width+1))errors.push(`${q.name}: keyhole head opening must be at least 1 mm wider than the slot, and total height at least 1 mm larger than the head opening.`);
   if(item.type==='ventilation'&&(!Number.isInteger(item.count)||item.count<1||item.count>50||!Number.isFinite(item.spacing)||item.spacing<item.height+1))errors.push(`${q.name}: ventilation slots need a count from 1 to 50 and at least 1 mm between slots.`);
-  if(item.type==='wall-mount'&&item.width<item.height+1)errors.push(`${q.name}: mounting holes need at least 1 mm between them.`);
+  if(['wall-mount','skadis-mount'].includes(item.type)&&item.width<item.height+1)errors.push(`${q.name}: mounting holes need at least 1 mm between them.`);
   if(!definition(item.type)?.engrave&&!item.svgEngrave)continue;
   const a=item.rotation*Math.PI/180;
   const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[item.x+x*item.width/2*Math.cos(a)-y*item.height/2*Math.sin(a),item.y+x*item.width/2*Math.sin(a)+y*item.height/2*Math.cos(a)]);

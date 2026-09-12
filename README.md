@@ -315,3 +315,38 @@ from the outer edges. Zero restores the original placement; the offset is saved
 in project files. Export validation requires at least 1 mm of material around
 adjusted pockets. Separate grooved corners have less room for adjustment than
 solid posts; increase reference body size if the chosen offset does not fit.
+
+## SKÅDIS mounting
+
+Choose **SKÅDIS screw mounting** under **Ventilation & wall mounting** and add it
+to the exterior panel that will face the pegboard. The pair defaults to 4.5 mm
+holes for M4 bolts, with spacing selectable in 40 mm steps and orientation in
+90° steps. Move it like other cutouts; duplicate it 40 mm vertically for four
+mounting points. Corner, wall and cutout clearance checks apply in every
+fabrication mode, and the pattern is saved in project files.
+
+Use washers under the bolt heads and wide washers with nuts behind the pegboard;
+this requires rear access. Select bolt length for the combined panel and board
+thickness plus washers and nut. Leave room inside the case for the heads.
+This option generates screw holes; mounting hardware is not modeled or printed.
+Physical fit and load capacity have not been tested.
+
+The grid follows the 40 mm horizontal/vertical spacing and 5 × 15 mm slots
+listed by [SKÅDIS accessory maker Just Hanging](https://www.justhangingpegboards.com/pages/pegboard-system).
+
+## Extended baseplate
+
+Select **Base** in the cutout editor to extend its front, right, back and left
+sides independently (0–200 mm). The extension vector editor provides five
+draggable vertices on each enabled side. Move them inward or outward to shape
+the mounting flanges; their positions along each side remain fixed. The grey
+case footprint and its corner screw positions cannot be changed by this editor.
+Reset extension shape restores the full selected depth at every vertex.
+
+Place mounting cutouts in the extensions using the normal panel editor.
+Coordinates remain relative to the case: negative X is left, negative Y is
+front. Existing cutouts retain their positions when extensions change.
+The outline is included in SVGs, material calculations and printed parts, and
+is saved in the project file. In fused cases only the baseplate extends;
+walls retain their original footprint. Check the mounting flange fit and
+strength with your chosen material before use.

@@ -1,9 +1,10 @@
+import {baseOutline,outlineBounds} from './baseplate.js';
 import {wallThickness} from './thickness.js';
 import {mountingBosses} from './mountingBosses.js';
 import {selectedInsert,screwDiameter} from './inserts.js';
 import {placedCuts,cutMarkup,validateCutouts,engravingMarkup,validateDecorations} from './cutouts.js';
 import {cornerDimensions,transformCornerVertex,wallInterior} from './corner.js';
-export const defaults={cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,printedWallThickness:3,cornerHoleOffset:0,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
+export const defaults={baseFront:0,baseRight:0,baseBack:0,baseLeft:0,cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,printedWallThickness:3,cornerHoleOffset:0,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
 const f=n=>+n.toFixed(4);
 export function tabLevels(p){return [p.tabInset,p.divHeight-p.tabInset-p.tabHeight];}
 export function divPositions(p,axis){const inside=cornerDimensions(p).interior;const custom=p[axis+'Positions'];if(Array.isArray(custom))return custom.map(v=>inside+v*(p[axis==='x'?'width':'depth']-2*inside)).sort((a,b)=>a-b);let n=p[axis==='x'?'nx':'ny'];let len=p[axis==='x'?'width':'depth']-2*inside;return Array.from({length:n},(_,i)=>inside+len*(i+1)/(n+1));}
@@ -46,13 +47,15 @@ if(q.axis){
  pts.push([a,bot]);
  if(q.leftTab)for(const yy of tabLevels(p).slice().reverse())pts.push([a,yy+p.tabHeight+k/2],[-k/2,yy+p.tabHeight+k/2],[-k/2,yy-k/2],[a,yy-k/2]);
 }else{let a=-k/2,b=q.w+k/2,c=q.ch||0;pts=[[a+c,top],[b-c,top],[b,top+c],[b,bot-c],[b-c,bot],[a+c,bot],[a,bot-c],[a,top+c]];}
+q.coreOutline=pts;
+if(q.id==='base')pts=baseOutline(p,pts);
 q.outline=pts;
 q.path='M'+pts.map(pt=>pt.map(f).join(',')).join('L')+'Z';
 q.extra=q.rects.map(r=>`<rect x="${f(r.x+k/2)}" y="${f(r.y+k/2)}" width="${f(r.w-k)}" height="${f(r.h-k)}" rx="${f(Math.max(0,r.r-k/2))}"/>`).join('');
 q.customCuts=(p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>placedCuts(c));q.customSVG=cutMarkup((p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>placedCuts(c,k)));
 return q;});}
 export function panelMarkup(q,p){return `<path d="${q.path}"/>`+q.holes.map(v=>`<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(Math.max(.01,v.r-p.kerf/2))}"/>`).join('')+q.extra+(q.customSVG||'');}
-export function svg(p,selected){let all=panels(p);if(selected)all=all.filter(q=>q.id===selected).map(q=>({...q,x:p.gap,y:p.gap}));let w=Math.max(...all.map(q=>q.w))+2*p.gap,h=Math.max(...all.map(q=>q.y+q.h))+p.gap;return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map(q=>`<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q,p)}</g>`).join('')}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map(q=>`<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q,p)}</g>`).join('')}</g></svg>`;}
+export function svg(p,selected){let all=panels(p);if(selected)all=all.filter(q=>q.id===selected).map(q=>({...q,x:p.gap,y:p.gap}));let cursor=p.gap;all=all.map(q=>{const b=outlineBounds(q);const placed={...q,x:p.gap-b.x,y:cursor-b.y};cursor+=b.h+p.gap;return placed;});let w=Math.max(...all.map(q=>outlineBounds(q).w))+2*p.gap,h=cursor;return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map(q=>`<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q,p)}</g>`).join('')}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map(q=>`<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q,p)}</g>`).join('')}</g></svg>`;}
 export function validate(p){if(p.fullPrint||p.printedPanels)p={...p,kerf:0};const cd=cornerDimensions(p);let e=[];
 if(p.cornerHoleOffset){
  const radius=cd.bore/2,inset=cd.screwInset;

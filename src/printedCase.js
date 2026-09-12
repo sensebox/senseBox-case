@@ -24,7 +24,7 @@ export function createPrintedCase(p,wasm){
   if(p.width<=2*cd.footprint||p.depth<=2*cd.footprint||p.height<=cd.endDepth+1)throw new Error('Increase the case dimensions to leave room for the printed walls and lid pockets.');
   const left=wallInterior(p,'left'),right=wallInterior(p,'right'),front=wallInterior(p,'front'),back=wallInterior(p,'back');
   const outer=section(base.outline),inner=section(rect(left,front,p.width-left-right,p.depth-front-back));
-  const wallOuter=outer;
+  const wallOuter=section(base.coreOutline);
   const walls=move(keep(keep(wallOuter.subtract(inner)).extrude(p.height)),[0,0,t]);
   const solids=[keep(outer.extrude(t)),walls];
   // Continuous corner posts replace the separate grooved corner pieces.
