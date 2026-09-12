@@ -350,3 +350,20 @@ The outline is included in SVGs, material calculations and printed parts, and
 is saved in the project file. In fused cases only the baseplate extends;
 walls retain their original footprint. Check the mounting flange fit and
 strength with your chosen material before use.
+
+## Laser-cut only: finger joints
+
+Choose **Laser-cut only — finger joints** in Fabrication method. This mode
+exports only sheet parts and removes the printed corners and corner screw
+holes. Set the target finger width in Case (at least twice the sheet thickness);
+the generator adjusts the spacing to produce matching alternating wall fingers.
+
+The walls sit one sheet thickness in from the base perimeter, leaving material
+around the through slots. Wall tabs pass into matching slots in the base and
+optional lid. Glue the body joints; leave the lid unglued for removal.
+Joint clearance enlarges the base/lid slots; the vertical wall fingers use
+nominal mating dimensions with laser kerf compensation. Cut a fit sample before
+fabricating the complete case.
+
+Dividers, cutouts, engravings, baseplate extensions, material layouts and saved
+projects remain available. Physical assembly has not yet been tested.

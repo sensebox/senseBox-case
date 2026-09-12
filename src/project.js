@@ -22,6 +22,7 @@ export function parseProject(text){
   if(typeof value==='number'?!number(incoming):typeof incoming!==typeof value)fail();
   design[key]=incoming;
  }
+ if(design.laserOnly&&(design.fullPrint||design.printedPanels||design.mixedWalls))fail();
  if(design.fullPrint&&design.printedPanels)fail();
  if(design.mixedWalls&&(!design.fullPrint||design.printedPanels))fail();
  if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert))fail();

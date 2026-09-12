@@ -74,6 +74,7 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
   if(explode){const lid=group.children.find(o=>o.name==='Lid');if(lid)lid.position.y+=Math.max(24,p.thickness*6);}
   return group;
  }
+ if(p.laserOnly)return group;
  for(let corner=0;corner<4;corner++){
   const vertices=[];for(const triangle of triangles)for(let [x,y,z] of triangle){[x,y,z]=transformCornerVertex(p,[x,y,z]);vertices.push(corner%2?p.width-x:x,z,-(corner>1?p.depth-y:y));}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();

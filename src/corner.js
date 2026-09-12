@@ -3,6 +3,7 @@ import {wallThickness} from './thickness.js';
 import {selectedInsert} from './inserts.js';
 // Original profile: 3 mm slots from 1.75 to 4.75; 4 mm screw bores.
 export function cornerDimensions(p){
+ if(p.laserOnly)return {scale:1,slot:p.thickness,delta:0,endDepth:0,bore:0,footprint:2*p.thickness,setback:p.thickness,screwInset:0,wallOffset:p.thickness,interior:2*p.thickness};
  const insert=selectedInsert(p),slot=wallThickness(p)+(p.cornerClearance||0);
  // Existing bores already fit the configured body. Only a larger receiving
  // bore may require growth; insert outside diameter and length never drive it.

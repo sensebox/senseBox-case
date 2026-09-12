@@ -68,7 +68,7 @@ export function assemblyObstacles(q,p,cd){
   const overlap=Math.max(0,cd.footprint-cd.setback);
   result.push({x:0,y:0,w:overlap,h:q.h,label:'printed corner footprint'},{x:q.w-overlap,y:0,w:overlap,h:q.h,label:'printed corner footprint'});
  }
- return result.filter(r=>r.w>0&&r.h>0);
+ return result.filter(r=>r.w>0&&r.h>0).map(r=>p.laserOnly&&r.label==='printed corner footprint'?{...r,label:'finger joint'}:r);
 }
 export function validateCutouts(q,p,cd){const errors=[];
  for(const item of (p.cutouts||[]).filter(c=>c.panel===q.id&&c.type==='skadis-mount')){
