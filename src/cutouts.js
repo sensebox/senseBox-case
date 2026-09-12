@@ -1,3 +1,4 @@
+import {wallInterior,wallOutside} from './corner.js';
 import catalog from './cutout-catalog.json' with {type:'json'};
 export {catalog};
 export const outlets=[{id:'jst-ph4',name:'JST-PH 4-pin cable outlet',width:9.8,height:4.5,source:'https://www.jst-mfg.com/product/pdf/eng/ePH.pdf'},{id:'qwiic',name:'Qwiic / JST-SH 4-pin cable outlet',width:7,height:2.8,source:'https://www.jst-mfg.com/product/pdf/eng/eSH.pdf'}];
@@ -40,12 +41,29 @@ function distance(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1
 function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
 function intersects(a,b,c,d){return cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;}
 export function nearPolygons(a,b,margin=.5){const ba=bounds(a),bb=bounds(b);if(ba.x1+margin<bb.x0||bb.x1+margin<ba.x0||ba.y1+margin<bb.y0||bb.y1+margin<ba.y0)return false;if(inside(a[0],b)||inside(b[0],a))return true;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const a0=a[i],a1=a[(i+1)%a.length],b0=b[j],b1=b[(j+1)%b.length];if(intersects(a0,a1,b0,b1)||distance(a0,b0,b1)<margin||distance(b0,a0,a1)<margin)return true;}return false;}
+// Panel-local regions occupied by assembled walls and corner posts.
+export function assemblyObstacles(q,p,cd){
+ const result=[];
+ if(['base','lid'].includes(q.id)){
+  for(const id of ['front','back','left','right']){
+   const outside=wallOutside(p,id),inside=wallInterior(p,id),thickness=inside-outside;
+   const horizontal=id==='front'||id==='back',length=horizontal?q.w:q.h;
+   const start=p.fullPrint?0:cd.setback,span=length-2*start;
+   const rect=horizontal?{x:start,y:id==='front'?outside:q.h-inside,w:span,h:thickness}:{x:id==='left'?outside:q.w-inside,y:start,w:thickness,h:span};
+   result.push({...rect,label:`${id} side panel`});
+  }
+  for(const x of [0,q.w-cd.footprint])for(const y of [0,q.h-cd.footprint])result.push({x,y,w:cd.footprint,h:cd.footprint,label:'printed corner footprint'});
+ }else if(['front','back','left','right'].includes(q.id)){
+  const overlap=Math.max(0,cd.footprint-cd.setback);
+  result.push({x:0,y:0,w:overlap,h:q.h,label:'printed corner footprint'},{x:q.w-overlap,y:0,w:overlap,h:q.h,label:'printed corner footprint'});
+ }
+ return result.filter(r=>r.w>0&&r.h>0);
+}
 export function validateCutouts(q,p,cd){const errors=[];const cuts=q.customCuts||[];const rect=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];const existing=[...q.holes.map(c=>Array.from({length:64},(_,i)=>[c.x+c.r*Math.cos(i*Math.PI/32),c.y+c.r*Math.sin(i*Math.PI/32)])),...q.rects.map(rect)];
- for(let i=0;i<cuts.length;i++){const cut=cuts[i],bb=bounds(cut.points);if(cut.points.some(pt=>!inside(pt,q.outline)||q.outline.some((a,j)=>distance(pt,a,q.outline[(j+1)%q.outline.length])<1)))errors.push(`${q.name}: ${cut.label} needs 1 mm clearance from the panel edge.`);
+ for(let i=0;i<cuts.length;i++){const cut=cuts[i];if(cut.points.some(pt=>!inside(pt,q.outline)||q.outline.some((a,j)=>distance(pt,a,q.outline[(j+1)%q.outline.length])<1)))errors.push(`${q.name}: ${cut.label} needs 1 mm clearance from the panel edge.`);
   if(existing.some(poly=>nearPolygons(cut.points,poly)))errors.push(`${q.name}: ${cut.label} overlaps or is too close to another hole or divider slot.`);
   if(cuts.slice(0,i).some(other=>nearPolygons(cut.points,other.points)))errors.push(`${q.name}: added cutouts overlap or are too close together.`);
-  if(['front','back','left','right'].includes(q.id)&&(bb.x0<Math.max(0,cd.footprint-cd.setback)+1||bb.x1>q.w-Math.max(0,cd.footprint-cd.setback)-1))errors.push(`${q.name}: ${cut.label} is too close to a printed corner.`);
-  if(['base','lid'].includes(q.id)&&[0,q.w-cd.footprint].some(x=>[0,q.h-cd.footprint].some(y=>nearPolygons(cut.points,rect({x,y,w:cd.footprint,h:cd.footprint}),.5))))errors.push(`${q.name}: ${cut.label} intersects a printed corner footprint.`);
+  for(const obstacle of assemblyObstacles(q,p,cd))if(nearPolygons(cut.points,rect(obstacle),1))errors.push(`${q.name}: ${cut.label} needs 1 mm clearance from the assembled ${obstacle.label}.`);
  }
  return [...new Set(errors)];}
 

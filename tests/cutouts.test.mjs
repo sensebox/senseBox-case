@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {catalog,placedCuts,cutoutSize,bounds} from '../src/cutouts.js';
 import {defaults,panels,svg,validate} from '../src/geometry.js';
+import {cornerDimensions,wallInterior} from '../src/corner.js';
 import {panelGeometry} from '../src/model3d.js';
 const p0={...defaults,width:250,depth:180,height:150,nx:0,ny:0};
 function item(type,rest={}){return {id:'cut1',type,panel:'front',x:115,y:75,rotation:0,...rest};}
@@ -51,4 +52,30 @@ test('divider cutouts reject connection slot and crossing notch conflicts',()=>{
  const full={...p,xSpans:[]},divider=panels(full).find(q=>q.id==='dx0');
  const notchX=divider.outline[1][0];
  assert.ok(validate({...full,cutouts:[{...c,panel:'dx0',x:notchX,y:3}]}).some(e=>e.includes('panel edge')));
+});
+
+
+test('base and lid cutouts clear the full assembled wall thickness in every fabrication mode',()=>{
+ for(const mode of [{thickness:6},{printedPanels:true,printedWallThickness:6},{fullPrint:true,printedWallThickness:6},{fullPrint:true,mixedWalls:true,printedWallThickness:6}]){
+  const p={...p0,...mode,kerf:0};
+  for(const panel of ['base','lid'])for(const side of ['front','back','left','right']){
+   const inset=wallInterior(p,side),horizontal=['front','back'].includes(side);
+   const position=d=>horizontal?{x:p.width/2,y:side==='front'?d:p.depth-d}:{x:side==='left'?d:p.width-d,y:p.depth/2};
+   const c=item('qwiic',{panel,width:2,height:2,clearance:0,...position(inset)});
+   assert(validate({...p,cutouts:[c]}).some(e=>e.includes(`assembled ${side} side panel`)),`${panel} / ${side} / ${JSON.stringify(mode)}`);
+   assert.deepEqual(validate({...p,cutouts:[{...c,...position(inset+2.1)}]}),[]);
+  }
+ }
+});
+
+test('corner clearance covers the full corner footprint on horizontal and side panels',()=>{
+ for(const cornerSize of [11,20]){
+  const p={...p0,cornerSize,overlap:cornerSize*.8,kerf:0},cd=cornerDimensions(p);
+  for(const panel of ['base','lid','front','back','left','right']){
+   const horizontal=['base','lid'].includes(panel);
+   const c=item('qwiic',{panel,width:2,height:2,clearance:0,x:horizontal?cd.footprint:cd.footprint-cd.setback,y:horizontal?cd.footprint:50});
+   assert(validate({...p,cutouts:[c]}).some(e=>e.includes('assembled printed corner footprint')));
+   assert.deepEqual(validate({...p,cutouts:[{...c,x:c.x+2.1}]}),[]);
+  }
+ }
 });

@@ -110,6 +110,11 @@ Patterns retain physical dimensions when moved, rotated or when a case is resize
 The SVG retains source curves; the 3D view samples them for triangulation.
 These are mounting-hole patterns, not board-body outlines. The app checks opening
 conflicts but does not model PCB bodies or cable bend space.
+Cutouts must leave 1 mm clearance from the assembled side panels and printed
+corner footprints, including the full wall thickness on the base and lid. These
+reserved areas are shaded in the cutout editor and follow the fabrication mode,
+wall thickness and corner size. Insert mounts are checked using their full boss
+footprint. The shading is an editing guide and is not included in exports.
 
 `python scripts/import-sensebox-layouts.py /path/to/lasercut` can regenerate the
 catalog from that branch. This optional maintenance script needs numpy and
