@@ -13,7 +13,7 @@ export function materialLayout(p, material) {
     return {groups:[], errors:['Enter positive sheet dimensions and an edge margin smaller than half the shortest side.'], sheetCount:0, stockArea:0};
   }
   const groups = [];
-  for (const part of panels(p)) {
+  for (const part of panels(p).filter(q=>!q.printedLevel)) {
     const thickness = part.axis ? p.divThickness : p.thickness;
     let group = groups.find(g=>g.thickness===thickness);
     if (!group) {group={thickness, sheets:[], boundsArea:0}; groups.push(group);}

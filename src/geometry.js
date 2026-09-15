@@ -1,11 +1,13 @@
+import {metricScrews} from './threads.js';
+import {levelPanels,validateLevels} from './levels.js';
 import {fingerPanel} from './fingerJoints.js';
 import {baseOutline,outlineBounds} from './baseplate.js';
-import {wallThickness} from './thickness.js';
+import {wallThickness,panelThickness} from './thickness.js';
 import {mountingBosses} from './mountingBosses.js';
 import {selectedInsert,screwDiameter} from './inserts.js';
 import {placedCuts,cutMarkup,validateCutouts,engravingMarkup,validateDecorations} from './cutouts.js';
 import {cornerDimensions,transformCornerVertex,wallInterior} from './corner.js';
-export const defaults={laserOnly:false,fingerWidth:10,baseFront:0,baseRight:0,baseBack:0,baseLeft:0,cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,printedWallThickness:3,cornerHoleOffset:0,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
+export const defaults={cornerScrewLength:10,levelScrewLength:10,threadTolerance:.15,levelInsert:'none',laserOnly:false,fingerWidth:10,baseFront:0,baseRight:0,baseBack:0,baseLeft:0,cutouts:[],fullPrint:false,printedPanels:false,mixedWalls:false,printedWallThickness:3,cornerHoleOffset:0,insert:'none',screwClearance:.3,width:115,depth:50,height:50,thickness:3,cornerSize:11,cornerClearance:0,overlap:8,chamfer:4,hole:3.2,inset:4.5,kerf:0,gap:5,clearance:0.2,divThickness:3,divHeight:40,nx:1,ny:0,xPositions:null,yPositions:null,lid:true,wallTabs:true,tabHeight:4,tabInset:5};
 const f=n=>+n.toFixed(4);
 export function tabLevels(p){return [p.tabInset,p.divHeight-p.tabInset-p.tabHeight];}
 export function divPositions(p,axis){const inside=cornerDimensions(p).interior;const custom=p[axis+'Positions'];if(Array.isArray(custom))return custom.map(v=>inside+v*(p[axis==='x'?'width':'depth']-2*inside)).sort((a,b)=>a-b);let n=p[axis==='x'?'nx':'ny'];let len=p[axis==='x'?'width':'depth']-2*inside;return Array.from({length:n},(_,i)=>inside+len*(i+1)/(n+1));}
@@ -22,10 +24,10 @@ export function compartmentCount(p){
  const segments=dividerSegments(p);
  return 1+segments.length+segments.filter(a=>a.axis==='x').reduce((sum,a)=>sum+segments.filter(b=>b.axis==='y'&&b.at>a.start&&b.at<a.end&&a.at>b.start&&a.at<b.end).length,0);
 }
-export function panels(p){let {width:w,depth:d,height:h,thickness:t,overlap:o,kerf:k}=p;const cd=cornerDimensions(p),inside=cd.interior;o=cd.setback;let data=[{id:'base',name:'Base',w,h:d,ch:p.laserOnly?0:p.chamfer},{id:'lid',name:'Lid',w,h:d,ch:p.laserOnly?0:p.chamfer},{id:'front',name:'Front',w:w-2*o,h},{id:'back',name:'Back',w:w-2*o,h},{id:'left',name:'Left',w:d-2*o,h},{id:'right',name:'Right',w:d-2*o,h}].filter(x=>x.id!=='lid'||p.lid);const segments=dividerSegments(p);
+export function panels(p){let {width:w,depth:d,height:h,thickness:t,overlap:o,kerf:k}=p;const cd=cornerDimensions(p),inside=cd.interior;o=cd.setback;let data=[{id:'base',name:'Base',w,h:d,ch:p.laserOnly?0:p.chamfer},{id:'lid',name:'Lid',w,h:d,ch:p.laserOnly?0:p.chamfer},{id:'front',name:'Front',w:w-2*o,h},{id:'back',name:'Back',w:w-2*o,h},{id:'left',name:'Left',w:d-2*o,h},{id:'right',name:'Right',w:d-2*o,h}].filter(x=>x.id!=='lid'||p.lid);const segments=dividerSegments(p);data.push(...levelPanels(p));
 segments.forEach(segment=>{const {axis,at,index,start,end,startWall,endWall}=segment;const leftTab=startWall?(p.wallTabs?wallThickness(p):0):p.divThickness,rightTab=endWall?(p.wallTabs?wallThickness(p):0):p.divThickness;data.push({...segment,id:'d'+axis+index,name:`${axis.toUpperCase()} divider ${index+1}`,w:end-start-p.clearance+leftTab+rightTab,h:p.divHeight,leftTab,rightTab,origin:start+p.clearance/2-leftTab});});
 let y=0;return data.map(q=>{q.x=p.gap;q.y=y+p.gap;y+=q.h+p.gap;let holes=[];if(q.ch!==undefined)for(let x of [cd.screwInset,q.w-cd.screwInset])for(let yy of [cd.screwInset,q.h-cd.screwInset])holes.push({x,y:yy,r:screwDiameter(p)/2});
-q.holes=holes;
+q.holes=q.level?q.levelHoles:holes;
 // Export and 3D preview share this outline and these cutouts.
 q.rects=[];
 if(p.wallTabs&&!q.axis){
@@ -48,16 +50,17 @@ if(q.axis){
  pts.push([a,bot]);
  if(q.leftTab)for(const yy of tabLevels(p).slice().reverse())pts.push([a,yy+p.tabHeight+k/2],[-k/2,yy+p.tabHeight+k/2],[-k/2,yy-k/2],[a,yy-k/2]);
 }else{let a=-k/2,b=q.w+k/2,c=q.ch||0;pts=[[a+c,top],[b-c,top],[b,top+c],[b,bot-c],[b-c,bot],[a+c,bot],[a,bot-c],[a,top+c]];}
+if(q.level)pts=q.levelOutline;
 q.coreOutline=pts;
 if(q.id==='base')pts=baseOutline(p,pts);
 q.outline=pts;
-if(p.laserOnly){fingerPanel(q,p);pts=q.outline;}
+if(p.laserOnly&&!q.level){fingerPanel(q,p);pts=q.outline;}
 q.path='M'+pts.map(pt=>pt.map(f).join(',')).join('L')+'Z';
 q.extra=q.rects.map(r=>`<rect x="${f(r.x+k/2)}" y="${f(r.y+k/2)}" width="${f(r.w-k)}" height="${f(r.h-k)}" rx="${f(Math.max(0,r.r-k/2))}"/>`).join('');
 q.customCuts=(p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>placedCuts(c));q.customSVG=cutMarkup((p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>placedCuts(c,k)));
 return q;});}
 export function panelMarkup(q,p){return `<path d="${q.path}"/>`+q.holes.map(v=>`<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(Math.max(.01,v.r-p.kerf/2))}"/>`).join('')+q.extra+(q.customSVG||'');}
-export function svg(p,selected){let all=panels(p);if(selected)all=all.filter(q=>q.id===selected).map(q=>({...q,x:p.gap,y:p.gap}));let cursor=p.gap;all=all.map(q=>{const b=outlineBounds(q);const placed={...q,x:p.gap-b.x,y:cursor-b.y};cursor+=b.h+p.gap;return placed;});let w=Math.max(...all.map(q=>outlineBounds(q).w))+2*p.gap,h=cursor;return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map(q=>`<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q,p)}</g>`).join('')}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map(q=>`<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q,p)}</g>`).join('')}</g></svg>`;}
+export function svg(p,selected){let all=panels(p).filter(q=>!q.printedLevel);if(selected)all=all.filter(q=>q.id===selected).map(q=>({...q,x:p.gap,y:p.gap}));let cursor=p.gap;all=all.map(q=>{const b=outlineBounds(q);const placed={...q,x:p.gap-b.x,y:cursor-b.y};cursor+=b.h+p.gap;return placed;});let w=Math.max(...all.map(q=>outlineBounds(q).w))+2*p.gap,h=cursor;return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map(q=>`<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q,p)}</g>`).join('')}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map(q=>`<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q,p)}</g>`).join('')}</g></svg>`;}
 export function validate(p){if(p.fullPrint||p.printedPanels)p={...p,kerf:0};const cd=cornerDimensions(p);let e=[];if(p.laserOnly&&(!Number.isFinite(p.fingerWidth)||p.fingerWidth<2*p.thickness||p.clearance>=p.thickness||p.width<10*p.thickness||p.depth<10*p.thickness))e.push('Finger joints need a target width of at least twice the sheet thickness, clearance smaller than the sheet thickness, and case width/depth of at least ten sheet thicknesses.');
 if(!p.laserOnly&&p.cornerHoleOffset){
  const radius=cd.bore/2,inset=cd.screwInset;
@@ -79,6 +82,10 @@ for(const segment of dividerSegments(p)){
  }
  if(!Number.isFinite(segment.end-segment.start)||segment.end-segment.start<=p.clearance+2)e.push('A partial divider is too short. Move its supporting divider or enlarge the case.');
 }
+if(p.threadTolerance<0||p.threadTolerance>.4||![p.cornerScrewLength,p.levelScrewLength].every(v=>Number.isFinite(v)&&v>=4&&v<=40))e.push('Use screw lengths from 4 to 40 mm and a radial thread allowance from 0 to 0.4 mm.');
+if(selectedInsert(p)?.printed&&!p.laserOnly&&p.cornerScrewLength<=p.thickness+1)e.push('Corner screws must extend at least 1 mm beyond the plate into the printed threads.');
+if(p.levelInsert?.startsWith('thread:')&&p.levels?.some(l=>p.levelScrewLength<=(l.fabrication==='printed'?(l.thickness??p.thickness):p.thickness)+1))e.push('Shelf screws must extend at least 1 mm beyond each plate into the printed threads.');
+e.push(...validateLevels(p,dividerSegments(p)));
 let ps=panels(p);
 if(p.fullPrint)ps=ps.map(q=>{
  const result={...q,rects:[],holes:q.id==='base'?[]:q.holes};
@@ -86,14 +93,20 @@ if(p.fullPrint)ps=ps.map(q=>{
  return result;
 });
 for(const q of ps){
+ for(const c of (p.cutouts||[]).filter(c=>c.panel===q.id)){
+  if(c.screwLength!==undefined&&(!Number.isFinite(c.screwLength)||c.screwLength<4||c.screwLength>40)||c.clampedThickness!==undefined&&(!Number.isFinite(c.clampedThickness)||c.clampedThickness<0||c.clampedThickness>20)||c.threadTolerance!==undefined&&(!Number.isFinite(c.threadTolerance)||c.threadTolerance<0||c.threadTolerance>.4))e.push(`${q.name}: check screw length, clamped thickness and thread allowance.`);
+  if(c.mountInsert?.startsWith('thread:')&&(c.screwLength??8)<=(c.clampedThickness??2)+1)e.push(`${q.name}: screw length must provide at least 1 mm of thread engagement beyond the mounted part.`);
+  const screw=metricScrews.find(s=>s.id===c.screwSize);
+  if(screw&&(!c.mountInsert||c.mountInsert==='none')&&(c.screwLength??8)<panelThickness(p,q)+(c.clampedThickness??2)+screw.diameter*.8+screw.pitch)e.push(`${q.name}: choose a longer screw to clear the plate, mounted part and nut.`);
+ }
  const bosses=mountingBosses(p,q);
  const footprints=bosses.map(b=>({owner:b.owner,label:'Insert boss',points:Array.from({length:64},(_,i)=>[b.x+(b.radius+b.flare)*Math.cos(i*Math.PI/32),b.y+(b.radius+b.flare)*Math.sin(i*Math.PI/32)])}));
  const replaced=new Set(bosses.map(b=>b.owner));
  e.push(...validateCutouts(bosses.length?{...q,customCuts:[...q.customCuts.filter(c=>!replaced.has(c.owner)),...footprints]}:q,p,cd),...validateDecorations(q,p));
  for(const boss of bosses){
   if(!Number.isFinite(boss.height)||boss.height<boss.depth+1||!Number.isFinite(boss.flare)||boss.flare<0)e.push(`${q.name}: insert bosses need at least 1 mm beneath the pocket and a non-negative base flare.`);
-  const space=q.axis?p[q.axis==='x'?'width':'depth']-cd.interior-q.at-p.divThickness/2:['front','back'].includes(q.id)?p.depth-2*cd.interior:['left','right'].includes(q.id)?p.width-2*cd.interior:p.height;
-  if(boss.height>=space-1)e.push(`${q.name}: insert boss is too tall for the available interior space.`);
+  const space=q.level?Math.min(p.lid?p.height:Infinity,...(p.levels||[]).filter(l=>l.height>q.elevation).map(l=>l.height))-q.elevation-panelThickness(p,q):q.axis?p[q.axis==='x'?'width':'depth']-cd.interior-q.at-p.divThickness/2:['front','back'].includes(q.id)?p.depth-2*cd.interior:['left','right'].includes(q.id)?p.width-2*cd.interior:p.height;
+  if(boss.height>space-1+1e-6)e.push(q.level?`${q.name}: mounting boss is ${boss.height.toFixed(1)} mm high; only ${Math.max(0,space-1).toFixed(1)} mm is available with 1 mm clearance. Lower this level, shorten the boss/screw, or use Fit levels and case to mounts.`:`${q.name}: insert boss is too tall for the available interior space.`);
  }
  const rects=q.rects||[];
  if(q.axis&&rects.length)e.push(...validateCutouts({...q,holes:[],rects:[],customCuts:rects.map(r=>({label:'Divider connection slot',points:[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]}))},p,cd));

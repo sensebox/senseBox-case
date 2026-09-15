@@ -1,3 +1,4 @@
+import {printedThread,metricScrews} from './threads.js';
 import {validateSVGContours} from './svgImport.js';
 import {boardModels} from './electronics.js';
 import {defaults} from './geometry.js';
@@ -25,7 +26,8 @@ export function parseProject(text){
  if(design.laserOnly&&(design.fullPrint||design.printedPanels||design.mixedWalls))fail();
  if(design.fullPrint&&design.printedPanels)fail();
  if(design.mixedWalls&&(!design.fullPrint||design.printedPanels))fail();
- if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert))fail();
+ if(design.levelInsert!=='none'&&!inserts.some(i=>i.id===design.levelInsert)&&!printedThread(design.levelInsert))fail();
+ if(design.insert!=='none'&&!inserts.some(i=>i.id===design.insert)&&!printedThread(design.insert))fail();
  for(const key of ['width','depth','height','thickness','printedWallThickness','cornerSize','divThickness','divHeight'])if(design[key]<=0)fail();
  for(const axis of ['x','y']){
   const count=design[axis==='x'?'nx':'ny'];if(!Number.isInteger(count)||count<0||count>12)fail();
@@ -49,15 +51,27 @@ export function parseProject(text){
   if(!Array.isArray(values)||values.length!==5||values.some(v=>!number(v)||v<0||v>1))fail();
   design.baseProfiles[side]=[...values];
  }
+ if('levels' in data.design){
+  if(!Array.isArray(data.design.levels)||data.design.levels.length>12)fail();
+  const ids=new Set();
+  design.levels=data.design.levels.map(level=>{
+   if(!object(level)||typeof level.id!=='string'||! /^[a-zA-Z0-9-]{1,80}$/.test(level.id)||ids.has(level.id)||!number(level.height)||typeof level.name!=='string'||level.name.length>80)fail();
+   if(level.fabrication!==undefined&&!['laser','printed'].includes(level.fabrication))fail();
+   const options={};
+   for(const [key,min,max] of [['thickness',.8,20],['cellSize',6,50],['ribWidth',1,8]])if(key in level){if(!number(level[key])||level[key]<min||level[key]>max)fail();options[key]=level[key];}
+   if('grid' in level){if(!['solid','square','honeycomb'].includes(level.grid))fail();options.grid=level.grid;}
+   ids.add(level.id);return {...options,id:level.id,name:level.name,height:level.height,...(level.fabrication?{fabrication:level.fabrication}:{})};
+  });
+ }
  const cutouts=data.design.cutouts??[];
  if(!Array.isArray(cutouts)||cutouts.length>1000)fail();
  const ids=new Set();
  design.cutouts=cutouts.map(c=>{
-  if(!object(c)||typeof c.id!=='string'||c.id.length>200||ids.has(c.id)||typeof c.type!=='string'||!definition(c.type)||typeof c.panel!=='string'||! /^(base|lid|front|back|left|right|d[xy]\d{1,2})$/.test(c.panel))fail();
+  if(!object(c)||typeof c.id!=='string'||c.id.length>200||ids.has(c.id)||typeof c.type!=='string'||!definition(c.type)||typeof c.panel!=='string'||! /^(base|lid|front|back|left|right|d[xy]\d{1,2}|level-[a-zA-Z0-9-]{1,80})$/.test(c.panel))fail();
   ids.add(c.id);
   const clean={id:c.id,type:c.type,panel:c.panel};
   for(const key of ['x','y','rotation']){if(!number(c[key]))fail();clean[key]=c[key];}
-  for(const key of ['width','height','slotWidth','clearance','count','spacing','standoff','bossHeight','bossFlare','modelRotationX','modelRotationY','modelRotationZ'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
+  for(const key of ['width','height','slotWidth','clearance','count','spacing','standoff','bossHeight','bossFlare','modelRotationX','modelRotationY','modelRotationZ','screwLength','clampedThickness','threadTolerance'])if(key in c){if(!number(c[key]))fail();clean[key]=c[key];}
   if(!definition(c.type).paths&&(!number(c.width)||!number(c.height)||c.width<=0||c.height<=0||!number(c.clearance)))fail();
   if(c.type==='ventilation'&&(!Number.isInteger(c.count)||c.count<1||c.count>50||!number(c.spacing)))fail();
   if(c.type==='custom-svg'){
@@ -66,7 +80,8 @@ export function parseProject(text){
    if('name' in c){if(typeof c.name!=='string'||c.name.length>200)fail();clean.name=c.name;}
    if('svgEngrave' in c){if(typeof c.svgEngrave!=='boolean')fail();clean.svgEngrave=c.svgEngrave;}
   }
-  if('mountInsert' in c){if(c.mountInsert!=='none'&&!inserts.some(i=>i.id===c.mountInsert))fail();clean.mountInsert=c.mountInsert;}
+  if('screwSize' in c){if(!metricScrews.some(s=>s.id===c.screwSize))fail();clean.screwSize=c.screwSize;}
+  if('mountInsert' in c){if(c.mountInsert!=='none'&&!inserts.some(i=>i.id===c.mountInsert)&&!printedThread(c.mountInsert))fail();clean.mountInsert=c.mountInsert;}
   if('model' in c){if(!boardModels.some(m=>m.id===c.model&&m.pattern===c.type))fail();clean.model=c.model;}
   if('showModel' in c){if(typeof c.showModel!=='boolean')fail();clean.showModel=c.showModel;}
   if('text' in c){if(typeof c.text!=='string'||c.text.length>200)fail();clean.text=c.text;}

@@ -1,3 +1,4 @@
+import {printedThread} from './threads.js';
 // Dimensions in mm, transcribed from the user's insert sizing chart.
 // d1: outside diameter; d3: receiving bore; length: insert length; wall: minimum wall.
 export const inserts=[
@@ -8,5 +9,5 @@ export const inserts=[
  ['m6-short','M6 Short',6,8.7,8,6.8,3.3],['m6','M6',6,8.7,8,12.7,3.3],
  ['m8','M8',8,10.1,9.6,12.7,4.5],['m10','M10',10,12.6,12,12.7,6]
 ].map(([id,name,thread,d1,d3,length,wall])=>({id,name,thread,d1,d3,length,wall}));
-export const selectedInsert=p=>inserts.find(insert=>insert.id===p.insert);
+export const selectedInsert=p=>inserts.find(insert=>insert.id===p.insert)||printedThread(p.insert,p.cornerScrewLength??10,p.thickness,p.threadTolerance??.15);
 export const screwDiameter=p=>selectedInsert(p)?selectedInsert(p).thread+(p.screwClearance??.3):p.hole;
