@@ -147,8 +147,23 @@ Asset sources:
 Set **Project name** above the configurator, then choose **Download project** to
 save a `.sensebox.json` file. **Open project** restores its name, case dimensions,
 insert selection, divider positions and extents, cutouts, engravings, fabrication
-settings and material sheet settings. Opening replaces the current design; save
-it first if you want to keep it. Files stay on your device and are read locally.
+settings and material sheet settings. Every new or imported project gets its own
+identity in browser local storage, even when names match. **Saved projects** lets
+you open, directly download, or delete each project (including its history).
+Deletion requires confirmation; deleting the last project starts a fresh project.
+
+Edits automatically update a working draft without creating history entries.
+Choose **Save version** to create a numbered, timestamped checkpoint manually.
+New projects start with no versions. Expand **Version history** to download a
+specific version or restore it into the working draft. Restoring preserves all
+saved versions and asks before replacing draft changes; choose **Save version**
+afterward to record the restored design as a new checkpoint. Drafts survive project
+switches and reloads. Existing version histories are retained, and the previous
+single-project autosave migrates automatically.
+History is kept until the project is deleted; if browser storage fills up, the app
+reports the failure and keeps the last successful save. Download the current design
+before freeing space by deleting other projects. Browser data can be cleared, so
+keep downloaded copies of important work. Files stay on your device and are read locally.
 Invalid or unsupported files leave the current design unchanged. Designs with
 manufacturing warnings can still be saved and reopened for further editing.
 
@@ -367,3 +382,87 @@ fabricating the complete case.
 
 Dividers, cutouts, engravings, baseplate extensions, material layouts and saved
 projects remain available. Physical assembly has not yet been tested.
+
+## Horizontal levels
+
+Use **Levels** to add up to twelve named plates parallel to the base and lid.
+Height is measured from the inside floor to the plate underside. Thickness
+follows base/lid thickness. Levels are available only with **Laser-cut panels +
+printed corners**. Select a level in **Cutouts** to add openings,
+mounting patterns or engravings. Levels are included in sheet layouts, individual
+SVGs, printed-panel STLs, saved projects and browser autosave.
+
+Each level rests on four small ledges integrated into the existing corners.
+Only the regions immediately below the plates change; there are no enlarged
+full-height mounting faces or separate brackets. The ledges have sloped
+undersides designed for the print orientation. Separate corner STLs are
+exported lengthwise, with the outer corner down on the bed; the ramp dimensions
+account for that 45° bed orientation. The level contour follows the reference corner’s inner arms and diagonal,
+including the configured fit clearance, rather than using square corner notches.
+
+Select **Shelf threaded inserts** in Levels to use any of the metric insert
+presets. Receiving diameter, pocket depth (insert length + 1 mm), minimum wall
+and a 1 mm pocket floor follow the preset. Shelf clearance holes follow the
+thread diameter and screw clearance. Larger inserts enlarge only the local
+ledges. Without inserts, use M3 screws suitable for plastic, plate thickness
++ 2 mm long, with the default 2.5 mm pilot holes. Test insert/screw fit first.
+
+Other fabrication methods hide levels and exclude them from geometry and
+exports. Saved level settings are retained when switching back to the combined
+laser/print method. Keep vertical dividers below the
+lowest level. Validation checks plate spacing, ledge interference and cutouts
+near supports. Levels do not automatically split vertical dividers; electronics
+above shelves still need manual clearance checks. Physical fit and load
+capacity have not been tested.
+
+Each level has a **Plate fabrication** selector: laser cut (the default) or a
+separate 3D printed plate. Printed levels are omitted from laser sheet packing
+and SVG downloads and have their own STL download. They ignore laser kerf and
+print flat with bosses facing up. Compatible mounting cutouts on printed levels
+can use **Mounting inserts**, with the same pocket dimensions, tapered bosses
+and clearance checks as other printed panels. Plate fabrication and cutout
+insert choices are retained in project files and browser autosave.
+
+The browser preview uses crease-aware corner normals so planar faces and sharp
+edges remain distinct while curved surfaces stay smooth. Canvas resolution is
+supersampled on standard-density displays and supports up to 3× pixel density.
+These rendering changes do not modify STL geometry.
+
+Printed levels also have independent **Plate thickness** (0.8–20 mm) and
+**Plate structure** settings: solid, square grid, or honeycomb grid. Grid cell
+openings and rib widths are adjustable. The generator removes only complete
+cells inside a solid perimeter and away from corner supports, mounting holes,
+cutouts and insert bosses, keeping those areas connected to the grid. These
+are through-openings in the exported STL, separate from slicer infill settings.
+Thickness is included in level spacing and insert-height clearance checks.
+Grid settings and thickness are saved with each level. Check strength for your
+components; actual print-time savings depend on slicer settings.
+
+
+## Printed metric threads and screw-through mounting
+
+**Corner fastening**, **Shelf fastening**, and the cutout **Mounting fastener**
+selector offer printed threads from M2 through M10 alongside heat-set inserts.
+These are real right-hand helical cavities in the STL, with a 60° profile and
+metric coarse pitches from the
+[Bossard metric ISO thread table](https://www.bossard.com/au-en/-/media/bossard-group/website/documents/technical-resources/en/f-079-en.pdf).
+A radial allowance defaults to 0.15 mm for printer fit; it is adjustable.
+
+Screw length is measured beneath the head. Corner and shelf thread engagement
+subtract the plate thickness; cutout bosses subtract the editable mounted-part
+thickness. A 0.5 mm tip allowance is included. Bosses retain at least a 1 mm
+floor, and length/clearance checks block configurations that do not fit.
+Corners with printed threads are generated from the same geometry shown in the
+viewer, including when no additional levels are present.
+
+For screws and separate nuts, choose through holes and a metric screw size.
+Holes use the selected diameter plus 0.3 mm clearance, with laser kerf applied
+where appropriate. Select a screw long enough for the plate, mounted part,
+nut and washers; the length check includes an approximate standard nut-height
+allowance and one thread pitch, not specific hardware dimensions. Nuts and
+washers are not modeled and no captive nut recess is generated.
+
+Printed threads, especially M2–M3, need suitable nozzle/layer settings and a test
+print. These are printer-adjusted thread profiles, not a certified ISO tolerance
+class or a substitute for metal inserts where strength or repeated assembly
+matters. Physical fit and fastening strength have not been tested.

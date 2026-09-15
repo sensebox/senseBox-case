@@ -1,3 +1,6 @@
+import {metricScrews} from './threads.js';
+import {svgHoleCentres} from './svgContours.js';
+import {supportDimensions} from './levelSupports.js';
 import {wallInterior,wallOutside} from './corner.js';
 import catalog from './cutout-catalog.json' with {type:'json'};
 export {catalog};
@@ -43,6 +46,12 @@ export function placedCuts(item,kerf=0){
  return {d:`M${cx-r},${cy}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0Z`,points,inner:''};
  });
  else{const x=kerf/2,y=kerf/2,r=w-kerf,b=h-kerf;const points=[[x,y],[x+r,y],[x+r,y+b],[x,y+b]];shapes=[{d:'M'+points.map(v=>v.join(',')).join('L')+'Z',points,inner:''}];}
+ const screw=metricScrews.find(s=>s.id===item.screwSize);
+ if(screw&&(def.paths||item.type==='wall-mount'||svgHoleCentres(item))){
+  const centres=def.paths?def.paths.map(p=>[p.cx,p.cy]):item.type==='wall-mount'?[[item.height/2,h/2],[w-item.height/2,h/2]]:svgHoleCentres(item).map(([x,y])=>[x+w/2,y+h/2]);
+  const r=Math.max(.01,(screw.diameter+.3-kerf)/2);
+  shapes=centres.map(([cx,cy])=>({d:`M${cx-r},${cy}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0Z`,points:Array.from({length:64},(_,i)=>[cx+r*Math.cos(i*Math.PI/32),cy+r*Math.sin(i*Math.PI/32)]),inner:''}));
+ }
  return shapes.map((sh,i)=>({owner:item.id,label:def.name,index:i,d:sh.d,transform:`translate(${item.x} ${item.y}) rotate(${item.rotation}) translate(${-w/2} ${-h/2}) ${sh.inner}`,points:sh.points.map(place)}));
 }
 export function cutMarkup(cuts){return cuts.map(c=>`<path d="${c.d}" transform="${c.transform}"/>`).join('');}
@@ -55,6 +64,10 @@ export function nearPolygons(a,b,margin=.5){const ba=bounds(a),bb=bounds(b);if(b
 // Panel-local regions occupied by assembled walls and corner posts.
 export function assemblyObstacles(q,p,cd){
  const result=[];
+ if(q.level){
+  const {edge,inner}=supportDimensions(p);
+  for(let i=0;i<4;i++)result.push({x:i%2?p.width-edge:inner,y:i>1?p.depth-edge:inner,w:edge-inner,h:edge-inner,label:'corner ledge'});
+ }
  if(['base','lid'].includes(q.id)){
   for(const id of ['front','back','left','right']){
    const outside=wallOutside(p,id),inside=wallInterior(p,id),thickness=inside-outside;

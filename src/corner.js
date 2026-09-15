@@ -8,8 +8,8 @@ export function cornerDimensions(p){
  // Existing bores already fit the configured body. Only a larger receiving
  // bore may require growth; insert outside diameter and length never drive it.
  const baseScale=p.cornerSize/11;
- const radius=insert?insert.d3/2+insert.wall:0;
- const needsFit=insert&&insert.d3>4*baseScale;
+ const radius=insert?(insert.printed?insert.d1:insert.d3)/2+insert.wall:0;
+ const needsFit=insert&&(insert.printed?insert.d1:insert.d3)>4*baseScale;
  const scale=Math.max(baseScale,needsFit?Math.max((radius-slot/2)/2,(radius*Math.SQRT2-slot)/2):0),delta=slot-3*scale;
  const endDepth=insert?insert.length+1:7;
  const wallOffset=p.fullPrint&&!p.mixedWalls?0:1.75*scale+(p.cornerClearance||0)/2;

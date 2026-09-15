@@ -16,7 +16,7 @@ export default function PrintedExport({p,name,printed,error,busy}){
   <div className="downloads">
    <button disabled={!printed||busy} onClick={()=>download(printedSTL(printed.body),filename+'-body.stl','model/stl')}><div><strong>Download case body</strong><span>STL · one connected solid · base on Z = 0</span></div></button>
    {p.lid&&<button disabled={!printed?.lid||busy} onClick={()=>download(printedSTL(printed.lid),filename+'-lid.stl','model/stl')}><div><strong>Download lid</strong><span>STL · separate part · flat on Z = 0</span></div></button>}
-   {p.mixedWalls&&Object.entries(printed?.panels||{}).map(([id,data])=><button key={id} disabled={busy} onClick={()=>download(printedSTL(data),filename+'-'+id+'.stl','model/stl')}><div><strong>Download {data.name} wall</strong><span>STL · slide-in panel · print flat</span></div></button>)}
+   {Object.entries(printed?.panels||{}).map(([id,data])=><button key={id} disabled={busy} onClick={()=>download(printedSTL(data),filename+'-'+id+'.stl','model/stl')}><div><strong>Download {data.name}</strong><span>STL · slide-in panel · print flat</span></div></button>)}
   </div>
  </section>;
 }

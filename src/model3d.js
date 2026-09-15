@@ -1,3 +1,4 @@
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {panelThickness} from './thickness.js';
 import {bossSettings} from './mountingBosses.js';
 import {boardModel} from './electronics.js';
@@ -23,7 +24,8 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
  for(const q of panels({...p,kerf:0})){
   if(q.id==='lid'&&!showLid)continue;
   let basis,origin;
-  if(q.id==='base'){basis=horizontal;origin=[0,-p.thickness-e,0];}
+  if(q.level){basis=horizontal;origin=[0,q.elevation+e,0];}
+  else if(q.id==='base'){basis=horizontal;origin=[0,-p.thickness-e,0];}
   else if(q.id==='lid'){basis=horizontal;origin=[0,p.height+e*2,0];}
   else if(q.id==='front'){basis=long;origin=[cd.setback,p.height,e-wallOutside(p,q.id)];}
   else if(q.id==='back'){basis=long;origin=[cd.setback,p.height,-p.depth+wallInterior(p,q.id)-e];}
@@ -33,11 +35,11 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
    if(q.axis==='x'){basis=short;origin=[q.at-p.divThickness/2,p.divHeight+e,-start];}
    else{basis=long;origin=[start,p.divHeight+e*1.5,-q.at+p.divThickness/2];}
   }
-  const geometry=(p.fullPrint||p.printedPanels)?null:panelGeometry(q,p),material=(p.fullPrint||p.printedPanels)?null:new THREE.MeshStandardMaterial({color:q.axis?0xffdd35:0x62a044,roughness:.7,metalness:0,side:THREE.DoubleSide});
-  const object=(p.fullPrint||p.printedPanels)?new THREE.Group():new THREE.Mesh(geometry,material);object.name=q.name;
+  const geometry=(p.fullPrint||p.printedPanels||q.printedLevel)?null:panelGeometry(q,p),material=(p.fullPrint||p.printedPanels||q.printedLevel)?null:new THREE.MeshStandardMaterial({color:q.axis?0xffdd35:0x62a044,roughness:.7,metalness:0,side:THREE.DoubleSide});
+  const object=(p.fullPrint||p.printedPanels||q.printedLevel)?new THREE.Group():new THREE.Mesh(geometry,material);object.name=q.name;object.userData.partId=q.id;
   const m=new THREE.Matrix4().makeBasis(...basis.map(v=>new THREE.Vector3(...v)));m.setPosition(...origin);object.applyMatrix4(m);
-  if(!p.fullPrint&&!p.printedPanels)object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
-  if((p.printedPanels||p.mixedWalls)&&printed?.panels?.[q.id]){
+  if(!p.fullPrint&&!p.printedPanels&&!q.printedLevel)object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
+  if((p.printedPanels||p.mixedWalls||q.level)&&printed?.panels?.[q.id]){
    const data=printed.panels[q.id],side=['lid','back','right'].includes(q.id)?-1:1,thickness=panelThickness(p,q);
    const positions=data.positions.slice(),indices=data.indices.slice();
    for(let i=0;i<positions.length;i+=3){positions[i+1]*=-1;positions[i+2]=side>0?positions[i+2]:thickness-positions[i+2];}
@@ -49,9 +51,9 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
    const model=boardModel(cutout),source=electronics[model.id]||(model.id==='mcu-s2'&&electronics.isBufferGeometry?electronics:null);
    if(!source)continue;
    const board=new THREE.Mesh(source.clone(),new THREE.MeshStandardMaterial({color:0x23766b,roughness:.7,side:THREE.DoubleSide}));
-   board.name=model.name;
+   board.name=model.name;board.userData.partId='board-'+cutout.id;
    const side=['lid','back','right'].includes(q.id)?-1:1;
-   board.position.set(cutout.x,-cutout.y,(side>0?panelThickness(p,q):0)+side*(((p.fullPrint||p.printedPanels)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
+   board.position.set(cutout.x,-cutout.y,(side>0?panelThickness(p,q):0)+side*(((p.fullPrint||p.printedPanels||q.printedLevel)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
    board.rotation.z=-cutout.rotation*Math.PI/180;
    // Rotate about the model's mounting centre, after the cutout orientation.
    for(const axis of ['X','Y','Z'])if(cutout['modelRotation'+axis])board['rotate'+axis](cutout['modelRotation'+axis]*Math.PI/180);
@@ -62,13 +64,13 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
  }
  if(p.fullPrint){
   for(const [id,data] of Object.entries(printed||{})){
-   if(!data||id==='panels'||(id==='lid'&&!showLid))continue;
+   if(!data||!['body','lid'].includes(id)||(id==='lid'&&!showLid))continue;
    const geometry=new THREE.BufferGeometry();
    const positions=new Float32Array(data.positions.length);
    const offset=id==='body'?-p.thickness:p.height+(explode?Math.max(24,p.thickness*6):0);
    for(let i=0;i<positions.length;i+=3){positions[i]=data.positions[i];positions[i+1]=id==='lid'?p.thickness-data.positions[i+2]+offset:data.positions[i+2]+offset;positions[i+2]=-data.positions[i+1];}
    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const indices=data.indices.slice();if(id==='lid')for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
-   const object=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x62a044,roughness:.7,flatShading:true}));object.name=id==='body'?'Printed body':'Printed lid';group.add(object);
+   const object=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x62a044,roughness:.7,flatShading:true}));object.name=id==='body'?'Printed body':'Printed lid';object.userData.partId='solid-'+id;group.add(object);
   }
   // Invisible panel anchors carry the electronics, including a lifted lid.
   if(explode){const lid=group.children.find(o=>o.name==='Lid');if(lid)lid.position.y+=Math.max(24,p.thickness*6);}
@@ -76,9 +78,16 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
  }
  if(p.laserOnly)return group;
  for(let corner=0;corner<4;corner++){
+  if(printed?.levelCorner){
+   const data=printed.levelCorner,positions=data.positions.slice(),indices=data.indices.slice();
+   for(let i=0;i<positions.length;i+=3){const x=positions[i],y=positions[i+1],z=positions[i+2];positions[i]=corner%2?p.width-x:x;positions[i+1]=z;positions[i+2]=-(corner>1?p.depth-y:y);}
+   if(!!(corner%2)!==(corner>1))for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setIndex(new THREE.BufferAttribute(indices,1));g.computeVertexNormals();const crisp=toCreasedNormals(g,Math.PI/6);if(crisp!==g)g.dispose();const object=new THREE.Mesh(crisp,new THREE.MeshStandardMaterial({color:0x00b4e4,roughness:.7}));object.name='Corner '+(corner+1);object.userData.partId='corner-'+corner;group.add(object);continue;
+  }
   const vertices=[];for(const triangle of triangles)for(let [x,y,z] of triangle){[x,y,z]=transformCornerVertex(p,[x,y,z]);vertices.push(corner%2?p.width-x:x,z,-(corner>1?p.depth-y:y));}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
-  const cornerMesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x00b4e4,roughness:.55,side:THREE.DoubleSide}));cornerMesh.name=`Corner ${corner+1}`;group.add(cornerMesh);
+  const crisp=toCreasedNormals(geometry,Math.PI/6);if(crisp!==geometry)geometry.dispose();
+  const cornerMesh=new THREE.Mesh(crisp,new THREE.MeshStandardMaterial({color:0x00b4e4,roughness:.55,side:THREE.DoubleSide}));cornerMesh.name=`Corner ${corner+1}`;cornerMesh.userData.partId='corner-'+corner;group.add(cornerMesh);
  }
  return group;
 }

@@ -1,3 +1,6 @@
+import {threadCutter} from './threads.js';
+import {selectedInsert} from './inserts.js';
+import {levelLedges} from './levelSupports.js';
 import {wallThickness} from './thickness.js';
 import {removableWalls} from './mixedWalls.js';
 import {createPrintedPanels} from './printedPanels.js';
@@ -35,6 +38,7 @@ export function createPrintedCase(p,wasm){
    if(!Number.isFinite(end-start)||end<=start)throw new Error('A divider has an invalid printed length.');
    solids.push(s.axis==='x'?box([p.divThickness,end-start,p.divHeight],[s.at-p.divThickness/2,start,t]):box([end-start,p.divThickness,p.divHeight],[start,s.at-p.divThickness/2,t]));
   }
+  if(p.levels?.length)solids.push(...levelLedges(p,wasm,t).map(keep));
   let body=keep(Manifold.union(solids));
   // Clip corner posts to the same chamfered envelope as the base and lid.
   body=keep(body.intersect(keep(outer.extrude(t+p.height))));
@@ -54,11 +58,11 @@ export function createPrintedCase(p,wasm){
    body=keep(body.subtract(keep(Manifold.union(gaps))));
   }
   const bodyBosses=[],bossPockets=[],lidBosses=[],lidPockets=[],replaced=new Set();
-  for(const q of all.filter(q=>!removable.includes(q.id)))for(const boss of mountingBosses(p,q)){
+  for(const q of all.filter(q=>!q.level&&!removable.includes(q.id)))for(const boss of mountingBosses(p,q)){
    if(!Number.isFinite(boss.height)||boss.height<boss.depth+1||!Number.isFinite(boss.flare)||boss.flare<0)throw new Error('Insert bosses need at least 1 mm below the pocket and a non-negative base flare.');
    replaced.add(boss.owner);
    const cone=keep(Manifold.cylinder(boss.height+eps,boss.radius+boss.flare,boss.radius,64));
-   const pocket=move(extrude(round(0,0,boss.insert.d3/2),boss.depth+eps),[0,0,boss.height-boss.depth+eps]);
+   let pocket=move(boss.insert.printed?keep(threadCutter(wasm,boss.insert,boss.depth+eps)):extrude(round(0,0,boss.insert.d3/2),boss.depth+eps),[0,0,boss.height-boss.depth+eps]);
    let origin,normal,u,v;
    if(q.id==='base'||q.id==='lid'){origin=[boss.x,boss.y,t-eps];u=[1,0,0];v=[0,1,0];normal=[0,0,1];}
    else{
@@ -73,13 +77,15 @@ export function createPrintedCase(p,wasm){
     else if(q.axis==='x')origin=[q.at+p.divThickness/2-eps,q.origin+boss.x,t+p.divHeight-boss.y];
     else origin=[q.origin+boss.x,q.at+p.divThickness/2-eps,t+p.divHeight-boss.y];
    }
+   const determinant=u[0]*(v[1]*normal[2]-v[2]*normal[1])+u[1]*(v[2]*normal[0]-v[0]*normal[2])+u[2]*(v[0]*normal[1]-v[1]*normal[0]);
+   if(boss.insert.printed&&determinant<0)pocket=keep(pocket.mirror([1,0,0]));
    const matrix=[...u,0,...v,0,...normal,0,...origin,1];
    (q.id==='lid'?lidBosses:bodyBosses).push(keep(cone.transform(matrix)));
    (q.id==='lid'?lidPockets:bossPockets).push(keep(pocket.transform(matrix)));
   }
   if(bodyBosses.length)body=keep(Manifold.union([body,...bodyBosses]));
   const bodyCuts=[...bossPockets];
-  for(const q of all.filter(q=>q.id!=='lid'&&!removable.includes(q.id)))for(const cut of q.customCuts.filter(c=>!replaced.has(c.owner))){
+  for(const q of all.filter(q=>!q.level&&q.id!=='lid'&&!removable.includes(q.id)))for(const cut of q.customCuts.filter(c=>!replaced.has(c.owner))){
    if(q.id==='base'){bodyCuts.push(move(cutSolid(cut,t+2*eps),[0,0,-eps]));continue;}
    const short=q.axis==='x'||['left','right'].includes(q.id);
    const depth=q.axis?p.divThickness:wallInterior(p,q.id);
@@ -94,7 +100,7 @@ export function createPrintedCase(p,wasm){
    const [x,y,z]=origin;
    bodyCuts.push(keep(shape.transform(short?[0,1,0,0,0,0,1,0,1,0,0,0,x,y,z,1]:[1,0,0,0,0,0,1,0,0,1,0,0,x,y,z,1])));
   }
-  if(p.lid)for(const x of [cd.screwInset,p.width-cd.screwInset])for(const y of [cd.screwInset,p.depth-cd.screwInset])bodyCuts.push(move(extrude(round(x,y,cd.bore/2),cd.endDepth+eps),[0,0,t+p.height-cd.endDepth]));
+  if(p.lid)for(const x of [cd.screwInset,p.width-cd.screwInset])for(const y of [cd.screwInset,p.depth-cd.screwInset])bodyCuts.push(selectedInsert(p)?.printed?move(keep(threadCutter(wasm,selectedInsert(p),cd.endDepth+eps)),[x,y,t+p.height-cd.endDepth]):move(extrude(round(x,y,cd.bore/2),cd.endDepth+eps),[0,0,t+p.height-cd.endDepth]));
   if(bodyCuts.length)body=keep(body.subtract(keep(Manifold.union(bodyCuts))));
   let lid=null;
   if(p.lid){
@@ -109,7 +115,7 @@ export function createPrintedCase(p,wasm){
    for(let i=0;i<mesh.numVert;i++)positions.set(mesh.vertProperties.subarray(i*mesh.numProp,i*mesh.numProp+3),i*3);
    return {positions,indices:new Uint32Array(mesh.triVerts),volume:solid.volume()};
   };
-  return {body:output(body,'Case body'),lid:lid?output(lid,'Lid'):null,...(p.mixedWalls?createPrintedPanels(p,wasm,removable):{})};
+  return {body:output(body,'Case body'),lid:lid?output(lid,'Lid'):null,...((p.mixedWalls||p.levels?.length)?createPrintedPanels(p,wasm,[...removable,...all.filter(q=>q.level).map(q=>q.id)]):{})};
  }finally{for(const o of owned.reverse())o.delete();}
 }
 
