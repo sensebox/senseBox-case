@@ -1,3 +1,4 @@
+import {placedHolders} from './mcuHolder.js';
 import {threadCutter} from './threads.js';
 import {levelGridCells} from './levelGrid.js';
 import {panelThickness} from './thickness.js';
@@ -12,13 +13,13 @@ export function createPrintedPanels(p,wasm,selected=null){
  const circle=(x,y,r)=>Array.from({length:64},(_,i)=>[x+r*Math.cos(i*Math.PI/32),y+r*Math.sin(i*Math.PI/32)]);
  try{
   const result={panels:{}};
-  for(const q of panels({...p,kerf:0}).filter(q=>!selected||selected.includes(q.id))){
+  for(const q of panels({...p,kerf:0}).filter(q=>(!q.level||q.printedLevel)&&(!selected||selected.includes(q.id)))){
    const thickness=panelThickness(p,q);
    let solid=extrude(q.outline,thickness);
    const bosses=mountingBosses(p,q),replaced=new Set(bosses.map(b=>b.owner));
    const cuts=[...q.holes.map(c=>circle(c.x,c.y,c.r)),...(p.mixedWalls?[]:q.rects).map(r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]),...q.customCuts.filter(c=>!replaced.has(c.owner)).map(c=>c.points)].map(points=>move(extrude(points,thickness+2*eps),[0,0,-eps]));
    for(const points of levelGridCells(q,p,wasm,bosses))cuts.push(move(extrude(points,thickness+2*eps),[0,0,-eps]));
-   const additions=[];
+   const additions=q.id==='base'?placedHolders(p,wasm,thickness,keep):[];
    for(const b of bosses){
     if(b.height<b.depth+1||b.flare<0)throw new Error('Insert bosses need at least 1 mm below their pocket.');
     additions.push(move(keep(Manifold.cylinder(b.height+eps,b.radius+b.flare,b.radius,64)),[b.x,b.y,thickness-eps]));

@@ -1,6 +1,6 @@
 import {printedThread,threadCutter} from './threads.js';
 import {inserts,selectedInsert} from './inserts.js';
-export const levelsAvailable=p=>!p.laserOnly&&!p.fullPrint&&!p.printedPanels;
+export const levelsAvailable=p=>!p.laserOnly&&!p.fullPrint;
 export const activeLevels=p=>levelsAvailable(p)?(p.levels||[]):[];
 import {cornerDimensions,transformCornerVertex} from './corner.js';
 export function supportDimensions(p){

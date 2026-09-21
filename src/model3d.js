@@ -1,5 +1,6 @@
+import {holders,holderMesh,holderDefinition} from './mcuHolder.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
-import {panelThickness} from './thickness.js';
+import {panelThickness,isPrintedPanel} from './thickness.js';
 import {bossSettings} from './mountingBosses.js';
 import {boardModel} from './electronics.js';
 import {cornerDimensions,transformCornerVertex,wallInterior,wallOutside} from './corner.js';
@@ -35,10 +36,10 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
    if(q.axis==='x'){basis=short;origin=[q.at-p.divThickness/2,p.divHeight+e,-start];}
    else{basis=long;origin=[start,p.divHeight+e*1.5,-q.at+p.divThickness/2];}
   }
-  const geometry=(p.fullPrint||p.printedPanels||q.printedLevel)?null:panelGeometry(q,p),material=(p.fullPrint||p.printedPanels||q.printedLevel)?null:new THREE.MeshStandardMaterial({color:q.axis?0xffdd35:0x62a044,roughness:.7,metalness:0,side:THREE.DoubleSide});
-  const object=(p.fullPrint||p.printedPanels||q.printedLevel)?new THREE.Group():new THREE.Mesh(geometry,material);object.name=q.name;object.userData.partId=q.id;
+  const geometry=isPrintedPanel(p,q)?null:panelGeometry(q,p),material=isPrintedPanel(p,q)?null:new THREE.MeshStandardMaterial({color:q.axis?0xffdd35:0x62a044,roughness:.7,metalness:0,side:THREE.DoubleSide});
+  const object=isPrintedPanel(p,q)?new THREE.Group():new THREE.Mesh(geometry,material);object.name=q.name;object.userData.partId=q.id;
   const m=new THREE.Matrix4().makeBasis(...basis.map(v=>new THREE.Vector3(...v)));m.setPosition(...origin);object.applyMatrix4(m);
-  if(!p.fullPrint&&!p.printedPanels&&!q.printedLevel)object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
+  if(!isPrintedPanel(p,q))object.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry,25),new THREE.LineBasicMaterial({color:q.axis?0x9b8000:0x46752f,transparent:true,opacity:.65})));
   if((p.printedPanels||p.mixedWalls||q.level)&&printed?.panels?.[q.id]){
    const data=printed.panels[q.id],side=['lid','back','right'].includes(q.id)?-1:1,thickness=panelThickness(p,q);
    const positions=data.positions.slice(),indices=data.indices.slice();
@@ -47,13 +48,21 @@ export function createModel(p,triangles,{explode=false,showLid=false,electronics
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
    const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:q.axis?0xffdd35:0x62a044,roughness:.7}));mesh.name='Printed '+q.name;object.add(mesh);
   }
+  if(q.id==='base'&&!(p.printedPanels||p.fullPrint))for(const holder of holders(p)){
+   const data=holderMesh(),positions=data.positions;
+   for(let i=1;i<positions.length;i+=3)positions[i]*=-1;
+   const indices=data.indices;for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
+   const rails=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x00b4e4,roughness:.7}));rails.name=holderDefinition.name;rails.userData.partId='holder-'+holder.id;
+   rails.position.set(holder.x,-holder.y,p.thickness);rails.rotation.z=-holder.rotation*Math.PI/180;object.add(rails);
+  }
   if(electronics)for(const cutout of (p.cutouts||[]).filter(c=>c.panel===q.id&&boardModel(c)&&c.showModel!==false)){
    const model=boardModel(cutout),source=electronics[model.id]||(model.id==='mcu-s2'&&electronics.isBufferGeometry?electronics:null);
    if(!source)continue;
    const board=new THREE.Mesh(source.clone(),new THREE.MeshStandardMaterial({color:0x23766b,roughness:.7,side:THREE.DoubleSide}));
    board.name=model.name;board.userData.partId='board-'+cutout.id;
    const side=['lid','back','right'].includes(q.id)?-1:1;
-   board.position.set(cutout.x,-cutout.y,(side>0?panelThickness(p,q):0)+side*(((p.fullPrint||p.printedPanels||q.printedLevel)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
+   board.position.set(cutout.x,-cutout.y,(side>0?panelThickness(p,q):0)+side*((isPrintedPanel(p,q)?bossSettings(cutout)?.height:undefined)??cutout.standoff??3));
    board.rotation.z=-cutout.rotation*Math.PI/180;
    // Rotate about the model's mounting centre, after the cutout orientation.
    for(const axis of ['X','Y','Z'])if(cutout['modelRotation'+axis])board['rotate'+axis](cutout['modelRotation'+axis]*Math.PI/180);

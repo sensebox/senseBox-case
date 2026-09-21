@@ -1,3 +1,4 @@
+import {placedHolders} from './mcuHolder.js';
 import {threadCutter} from './threads.js';
 import {selectedInsert} from './inserts.js';
 import {levelLedges} from './levelSupports.js';
@@ -83,6 +84,7 @@ export function createPrintedCase(p,wasm){
    (q.id==='lid'?lidBosses:bodyBosses).push(keep(cone.transform(matrix)));
    (q.id==='lid'?lidPockets:bossPockets).push(keep(pocket.transform(matrix)));
   }
+  bodyBosses.push(...placedHolders(p,wasm,t,keep));
   if(bodyBosses.length)body=keep(Manifold.union([body,...bodyBosses]));
   const bodyCuts=[...bossPockets];
   for(const q of all.filter(q=>!q.level&&q.id!=='lid'&&!removable.includes(q.id)))for(const cut of q.customCuts.filter(c=>!replaced.has(c.owner))){
