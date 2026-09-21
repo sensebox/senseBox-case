@@ -23,10 +23,11 @@ test('horizontal levels have cutouts, separate exports and persistent stable IDs
  assert(svg(design,'level-a').includes(level.customSVG));assert.equal(materialLayout(design,defaultMaterial).errors.length,0);
  const loaded=parseProject(serializeProject('levels',design,defaultMaterial));assert.deepEqual(loaded.design.levels,p.levels);assert.equal(loaded.design.cutouts[0].panel,'level-a');
 });
-test('levels are available only for laser panels with printed corners',()=>{
+test('levels are available for both panel modes with printed corners',()=>{
+ assert(panels({...p,printedPanels:true}).some(q=>q.level));
  check(createLevelCorner(p,wasm,bytes));
  const model=createModel(p,[],{printed:{levelCorner:createLevelCorner(p,wasm,bytes)}});assert(model.children.some(o=>o.name==='Sensor deck'));disposeModel(model);
- for(const mode of [{laserOnly:true},{printedPanels:true},{fullPrint:true},{fullPrint:true,mixedWalls:true}]){
+ for(const mode of [{laserOnly:true},{fullPrint:true},{fullPrint:true,mixedWalls:true}]){
   const design={...p,...mode};assert(!panels(design).some(q=>q.level));
   assert.deepEqual(panels(design).map(q=>q.outline),panels({...design,levels:[]}).map(q=>q.outline));
   assert.equal(levelLedges(design,wasm).length,0);

@@ -1,3 +1,4 @@
+import {isPrintedPanel} from './thickness.js';
 import {printedThread} from './threads.js';
 import {svgHoleCentres} from './svgContours.js';
 import {inserts} from './inserts.js';
@@ -9,7 +10,7 @@ export function bossSettings(c){
  return {insert,height:c.bossHeight??insert.length+2,flare:c.bossFlare??2,depth:insert.length+1,radius:(insert.printed?insert.d1:insert.d3)/2+insert.wall};
 }
 export function mountingBosses(p,q){
- if(!p.fullPrint&&!p.printedPanels&&!q.printedLevel)return [];
+ if(!isPrintedPanel(p,q))return [];
  return (p.cutouts||[]).filter(c=>c.panel===q.id).flatMap(c=>{
   const settings=bossSettings(c);if(!settings)return [];
   const d=definition(c.type),size=cutoutSize(c),a=c.rotation*Math.PI/180;

@@ -1,3 +1,4 @@
+import {holderDefinition,isHolder,holderFootprint} from './mcuHolder.js';
 import {metricScrews} from './threads.js';
 import {svgHoleCentres} from './svgContours.js';
 import {supportDimensions} from './levelSupports.js';
@@ -14,10 +15,10 @@ export const extras=[
  {id:'engrave-rect',name:'Engrave rectangle',width:24,height:12,engrave:true},
  {id:'engrave-ellipse',name:'Engrave ellipse / circle',width:12,height:12,engrave:true}
 ];
-export function definition(id){if(id==='custom-svg')return {id,name:'Imported SVG'};return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id)||extras.find(x=>x.id===id);}
-export function cutoutSize(item){const def=definition(item.type);if(['custom-svg','keyhole-mount'].includes(item.type))return {w:item.width,h:item.height};if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(['wall-mount','skadis-mount'].includes(item.type))return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
+export function definition(id){if(id==='custom-svg')return {id,name:'Imported SVG'};if(id===holderDefinition.id)return holderDefinition;return catalog.patterns.find(x=>x.id===id)||outlets.find(x=>x.id===id)||extras.find(x=>x.id===id);}
+export function cutoutSize(item){const def=definition(item.type);if(isHolder(item))return {w:holderDefinition.width,h:holderDefinition.height};if(['custom-svg','keyhole-mount'].includes(item.type))return {w:item.width,h:item.height};if(item.type==='ventilation')return {w:item.width,h:item.height+(item.count-1)*item.spacing};if(['wall-mount','skadis-mount'].includes(item.type))return {w:item.width+item.height,h:item.height};if(def.engrave)return {w:item.width,h:item.height};return def.paths?{w:def.width,h:def.height}:{w:item.width+2*item.clearance,h:item.height+2*item.clearance};}
 export function placedCuts(item,kerf=0){
- const def=definition(item.type);if(!def||def.engrave||item.svgEngrave)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const def=definition(item.type);if(!def||def.attachment||def.engrave||item.svgEngrave)return [];const {w,h}=cutoutSize(item),angle=item.rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
  const place=([x,y])=>[item.x+c*(x-w/2)-s*(y-h/2),item.y+s*(x-w/2)+c*(y-h/2)];
  let shapes;
  if(item.type==='custom-svg')shapes=(item.contours||[]).map(ring=>{
@@ -84,6 +85,18 @@ export function assemblyObstacles(q,p,cd){
  return result.filter(r=>r.w>0&&r.h>0).map(r=>p.laserOnly&&r.label==='printed corner footprint'?{...r,label:'finger joint'}:r);
 }
 export function validateCutouts(q,p,cd){const errors=[];
+ const mounts=(p.cutouts||[]).filter(c=>c.panel===q.id&&isHolder(c));
+ for(const [index,item] of mounts.entries()){
+  const footprint=holderFootprint(item);
+  if(q.id!=='base')errors.push('MCU-S2 acrylic holders must be placed on the baseplate.');
+  if(footprint.some(pt=>!inside(pt,q.outline)||q.outline.some((a,j)=>distance(pt,a,q.outline[(j+1)%q.outline.length])<1)))errors.push('MCU-S2 holder needs 1 mm clearance from the baseplate edge.');
+  const rect=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+  for(const obstacle of assemblyObstacles(q,p,cd))if(nearPolygons(footprint,rect(obstacle),1))errors.push(`MCU-S2 holder needs 1 mm clearance from the ${obstacle.label}.`);
+  if((q.customCuts||[]).some(c=>nearPolygons(footprint,c.points,1))||q.holes.some(c=>nearPolygons(footprint,Array.from({length:32},(_,i)=>[c.x+c.r*Math.cos(i*Math.PI/16),c.y+c.r*Math.sin(i*Math.PI/16)]),1)))errors.push('MCU-S2 holder overlaps a baseplate hole or cutout.');
+  if(mounts.slice(0,index).some(c=>nearPolygons(footprint,holderFootprint(c),1)))errors.push('MCU-S2 holders need 1 mm clearance between their footprints.');
+  if(p.height<holderDefinition.depth+1)errors.push('Increase case height to clear the MCU-S2 holder.');
+  if((p.levels||[]).some(l=>l.height<holderDefinition.depth+1))errors.push('Raise the lowest level to clear the MCU-S2 holder.');
+ }
  for(const item of (p.cutouts||[]).filter(c=>c.panel===q.id&&c.type==='skadis-mount')){
   if(q.axis)errors.push('SKÅDIS mounting must be on an exterior panel.');
   if(item.width<40||item.width%40!==0)errors.push('SKÅDIS hole spacing must be a multiple of 40 mm.');

@@ -202,6 +202,63 @@ not change the laser-cut holes, so verify alignment after changing them.
 angles are saved in project files; older files default to zero rotation.
 
 
+## Language, workflow and complete print download
+
+Choose **English / Deutsch** in the header. The initial language follows the
+browser; your selection is saved separately from projects. Switching languages
+keeps all dimensions, project names, custom level names and engraving text.
+UI strings use English source keys with German translations in
+`src/locales/de.json`; `src/i18n.js` handles fallback, dynamic messages and dates.
+No translation service or network request is required.
+
+The settings follow six steps: **Manufacturing → Dimensions → Assembly & fit →
+Interior → Components → Review & export**. Steps can be selected directly or
+with Back / Next. Advanced dimensions and corner geometry are expandable.
+Manufacturing choices control which assembly and interior options are available.
+The project library is collapsed initially to leave more room for the model.
+
+**Download printed parts + project (.zip)** contains:
+
+- Every required panel, divider, printed level, body and lid as applicable.
+- Four corner STL copies for cases assembled with printed corners.
+- One two-rail holder STL per placement when the holder is printed separately.
+- The current editable `.sensebox.json` project, including material settings.
+
+The archive uses the same geometry as individual downloads. Laser-cut plates
+remain SVG downloads outside this ZIP. An entirely laser-cut design without
+holders has only the project JSON in its archive. Invalid dimensions or missing
+printed geometry block archive creation rather than producing a partial set.
+
+Run `npm test`, `npm run test:ui`, and `npm run build`. The UI check renders all
+six steps in both languages and all five manufacturing modes. ZIP tests unzip
+the result, inspect its STL entries, and reopen the included project.
+
+## MCU-S2 acrylic plate holder
+
+In **Cutouts**, select **Base → Printed holders → MCU-S2 acrylic plate holder**.
+This adds the supplied `MCUs2_Acryl_holder.stl` rails at their original size,
+76 × 83.5 mm and approximately 8.01 mm high. Move, rotate, duplicate or remove
+the holder like other placed features. The arrow in the editor indicates the
+sliding direction; the rail bottoms sit directly on the baseplate.
+
+Printed bases include the rails as part of the base STL (or fused case body).
+On laser-cut bases, the rails appear as separate printed parts, with an STL
+download in the editor and export section. Attach these rails to the plate;
+the supplied reference does not include fixing holes. No holder outlines or
+holes are added to the laser SVG. Placement is saved in projects and versions.
+
+The reference STL is also bundled with the app (restored from the stored mesh
+when the reference file was missing); its geometry is unchanged.
+
+The editor checks the holder footprint against plate edges, walls, corners,
+dividers, base cutouts, other holders and low levels. Leave additional room
+for sliding in the supplied acrylic plate, the MCU and its connectors; those
+parts and their insertion path are not modeled or collision-checked.
+
+`src/mcu-holder-mesh.json` preserves the reference STL triangles, translated
+to centre XY and place the rail bottoms at Z = 0. A regression test compares
+every vertex against the source STL so changes to the reference are detected.
+
 ## Fully 3D printed case
 
 Choose **Fabrication method → Fully 3D printed body + separate lid** above the
