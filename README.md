@@ -523,3 +523,25 @@ Printed threads, especially M2–M3, need suitable nozzle/layer settings and a t
 print. These are printer-adjusted thread profiles, not a certified ISO tolerance
 class or a substitute for metal inserts where strength or repeated assembly
 matters. Physical fit and fastening strength have not been tested.
+
+### Custom cutout generator
+
+In the cutout editor, choose **Create custom cutout**. Add rectangles, squares, circles, ellipses or triangles, then enter dimensions, centre coordinates and rotation. Measurements are in millimetres, with 0.01 mm input steps; shape centres share an origin with X right and Y down. Shapes can also be dragged, duplicated and removed. The preview shows the overall dimensions.
+
+Overlapping shapes merge into a single opening when you choose **Add cutout to panel**. Separate shapes remain separate openings in the same cutout. Curves use polygon approximations with at most 0.005 mm chord deviation; enclosed islands are rejected. Up to 50 shapes are supported, subject to the existing outline complexity limits.
+
+Position the finished cutout using its overall centre in the panel editor. **Edit custom shapes** reopens the original measurements, including after saving and reopening a project. Generated outlines use the existing preview, collision checks, kerf compensation, SVG and printed export pipelines.
+
+The generator opens in a large modal with a stable editing canvas and a separate **Complete cutout** silhouette preview. Click a shape in the toolbar or drag it onto the canvas. Select and drag existing shapes; use the corner handle to resize about the centre and the round handle to rotate. Exact numeric measurements remain available in the inspector.
+
+Shift-click shapes or list entries for multiple selection. Selected shapes move together and can be aligned by their centres. The editor also includes undo/redo, duplicate/delete, zoom, pan, fit-to-cutout and optional 1 mm snapping (rotation snaps to 15°). Keyboard shortcuts: Ctrl/Cmd+A selects all, Ctrl/Cmd+D duplicates, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes; Delete removes selected shapes. Arrow keys move by 1 mm, Shift+Arrow by 10 mm, and Alt+Arrow by 0.1 mm. Cancel or Escape closes the draft without applying it.
+
+Selection measurements appear directly on the cutout grid: one selected shape shows its width and height along its rotated axes. Two selected shapes show horizontal and vertical centre spacing. Switch **Measure spacing** to **Bounding edges** to see gaps or overlaps of their projections onto the grid axes. These are axis measurements, not the shortest distance between curved outlines. Rulers update as shapes move or resize and are editing guides only; they do not export.
+
+Click a grid dimension (or focus it and press Enter) to edit it in place. Enter or leaving the field applies a valid value; Escape cancels. Width/height edits resize about the shape centre and preserve square/circle proportions. Spacing edits keep the first selected shape fixed and move the second on the measured axis, preserving its side; coincident centres move in the positive direction. Edge mode edits the displayed gap or overlap, with overlaps limited to the smaller projected extent. Each applied change can be undone.
+
+**Freeform / Bézier paths:** choose **Draw freeform**, click to place corner points, or click and drag to create a point with symmetric curve handles. Click the first point or **Close path** (Enter) to finish; **Undo point** removes the last point, and Escape cancels the draft. A path needs 3–64 points.
+
+Use **Edit points** to drag anchors and Bézier handles. **Smooth point** links the handles, **Independent handles** lets each side move separately, and **Sharp corner** collapses the selected point’s handles. The inspector also offers exact point coordinates, shape-preserving segment splitting, and point removal. Arrow keys move the selected point while editing points. Escape exits point editing before closing the modal.
+
+Rectangles, squares and triangles have a **Corner radius** field. **Convert to editable path** exposes the points of any basic shape. On a freeform path, **Round selected corner** inserts tangent arcs at a sharp corner between straight segments, limiting the requested radius to the available edge lengths. Undo restores the original corner. Curve points and handles are included in project files; previews and exports use sampled closed outlines and the existing merge/validation pipeline. Close or cancel an unfinished path before saving the cutout.

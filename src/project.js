@@ -1,4 +1,5 @@
 import {printedThread,metricScrews} from './threads.js';
+import {validateCustomShapes} from './customCutout.js';
 import {validateSVGContours} from './svgImport.js';
 import {boardModels} from './electronics.js';
 import {defaults} from './geometry.js';
@@ -77,6 +78,7 @@ export function parseProject(text){
   if(c.type==='custom-svg'){
    try{validateSVGContours(c.contours);}catch{fail();}
    clean.contours=c.contours.map(r=>r.map(v=>[...v]));
+   if('customShapes' in c){try{clean.customShapes=validateCustomShapes(c.customShapes);}catch{fail();}}
    if('name' in c){if(typeof c.name!=='string'||c.name.length>200)fail();clean.name=c.name;}
    if('svgEngrave' in c){if(typeof c.svgEngrave!=='boolean')fail();clean.svgEngrave=c.svgEngrave;}
   }
