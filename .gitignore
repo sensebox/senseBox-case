@@ -2,3 +2,5 @@
 .DS_Store
 /dist/.DS_Store
 /dist
+.DS_Store
+public/.DS_Store
