@@ -1,10 +1,12 @@
 import {t,formatDate} from './i18n';
-import React,{useRef,useState} from 'react';
+import React,{useId,useRef,useState} from 'react';
+import {FilePlus,Save,Download,FolderOpen,Library,X} from 'lucide-react';
 import {download} from './geometry';
 import {parseProject,serializeProject,projectFilename} from './project';
 import {latestProject,hasDraftChanges} from './projectStorage';
 
 export default function ProjectControls({name,setName,p,material,onOpen,onNew,storageError,projects,activeId,onSelect,onDelete,onRestore,onSaveVersion}){
+ const libraryId=useId();
  const input=useRef(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function open(event){
   const file=event.target.files[0];event.target.value='';if(!file)return;
@@ -15,17 +17,20 @@ export default function ProjectControls({name,setName,p,material,onOpen,onNew,st
  }
  return <section className="project-controls" aria-label={t("Project")}>
   <label>{t("Project name")}<input type="text" maxLength={200} value={name} onChange={e=>setName(e.target.value)}/></label>
-  <button type="button" onClick={()=>{setError('');onNew();}}>{t("New project")}</button>
-  <button type="button" onClick={onSaveVersion}>{t("Save version")}</button>
-  <button type="button" onClick={()=>download(serializeProject(name,p,material),projectFilename(name),'application/json')}>{t("Download project")}</button>
-  <button type="button" disabled={busy} onClick={()=>input.current.click()}>{t(busy?'Opening…':'Open project')}</button>
+  <div className="project-toolbar-actions">
+   <button type="button" title={t('New project')} aria-label={t('New project')} onClick={()=>{setError('');onNew();}}><FilePlus size={16}/><span>{t('New project')}</span></button>
+   <button type="button" title={t('Save version')} aria-label={t('Save version')} onClick={onSaveVersion}><Save size={16}/><span>{t('Save version')}</span></button>
+   <button type="button" title={t('Download project')} aria-label={t('Download project')} onClick={()=>download(serializeProject(name,p,material),projectFilename(name),'application/json')}><Download size={16}/><span>{t('Download project')}</span></button>
+   <button type="button" title={t('Open project')} aria-label={t(busy?'Opening…':'Open project')} disabled={busy} onClick={()=>input.current.click()}><FolderOpen size={16}/><span>{t(busy?'Opening…':'Open project')}</span></button>
+   <button type="button" title={t('Projects')} aria-label={t('Projects')} popoverTarget={libraryId}><Library size={16}/><span>{t('Projects')}</span></button>
+  </div>
   <input ref={input} type="file" accept=".json,application/json" hidden onChange={open}/>
-  <p>{t("Your working draft is saved automatically in this browser. Choose Save version to add a checkpoint to version history. New and imported projects are stored separately. Download copies to keep them outside this browser.")}</p>
-  <details className="project-library">
-   <summary>{t("Saved projects (")}{projects.length}{t(")")}</summary>
-   {projects.map(entry=><SavedProject key={entry.id} entry={entry} active={entry.id===activeId} onSelect={onSelect} onDelete={onDelete} onRestore={onRestore}/>)}
+  <div id={libraryId} popover="auto" className="project-library-popover" aria-label={t('Projects')}>
+   <div className="project-library-heading"><h2>{t("Saved projects (")}{projects.length}{t(")")}</h2><button type="button" popoverTarget={libraryId} popoverTargetAction="hide" aria-label={t('Dismiss')}><X size={18}/></button></div>
+   <p>{t("Your working draft is saved automatically in this browser. Choose Save version to add a checkpoint to version history. New and imported projects are stored separately. Download copies to keep them outside this browser.")}</p>
+   {projects.map(entry=><SavedProject key={entry.id} entry={entry} active={entry.id===activeId} onSelect={entry=>{onSelect(entry);document.getElementById(libraryId)?.hidePopover();}} onDelete={onDelete} onRestore={onRestore}/>)}
    {!projects.length&&<p>{t("No saved projects yet.")}</p>}
-  </details>
+  </div>
   {storageError&&<p className="project-error" role="alert">{t(storageError)}</p>}
   {error&&<p className="project-error" role="alert">{t(error)}</p>}
  </section>;

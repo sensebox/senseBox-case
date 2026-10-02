@@ -69,3 +69,165 @@ button,input,select,textarea{font:inherit}button{min-height:38px;border:1px soli
 .cutout-measure-reference{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;margin:0 0 10px;color:#12576b}.cutout-measure-reference select{min-height:30px;font-size:12px;padding:4px 8px}.cutout-measure-reference span{color:#5d6659}.cutout-dimensions text{font-family:Lato,sans-serif;font-weight:700}
 .dimension-editable{cursor:text;outline:none}.dimension-editable:hover>rect,.dimension-editable:focus-visible>rect{stroke:#12576b;stroke-width:2;fill:#eaf7fb}.dimension-input-wrap{display:flex;align-items:center;gap:3px;background:white;border:2px solid #187891;border-radius:4px;color:#12576b;padding:0 4px;box-sizing:border-box}.dimension-input-wrap input[type=number]{width:88px;min-height:0;height:24px;padding:1px 3px;border:0;font:13px Lato,sans-serif;border-radius:0;outline:none}.dimension-input-wrap span{font:11px Lato,sans-serif}
 .freeform-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:12px}.freeform-tools>span{flex:1 1 230px;color:#12576b}.freeform-tools button,.freeform-controls>button{font-size:12px;padding:7px 9px}.freeform-controls{border-top:1px solid #dae3d5;margin-top:14px;padding-top:12px}.freeform-controls>button{width:100%}.freeform-controls button[aria-pressed=true],.shape-toolbar button[aria-pressed=true]{background:#eaf7fb;border-color:#187891}.freeform-handles circle,.freeform-handles rect,.freeform-draft circle{cursor:crosshair}
+
+/* Viewport application shell. Only content panes scroll. */
+html,body,#root{height:100%;width:100%;overflow:hidden}
+#root{height:100dvh;display:flex;flex-direction:column;min-width:0}
+[hidden]{display:none!important}
+#root>header{height:66px;flex-shrink:0;padding:0 20px}
+#root>header .brand img{width:164px;height:42px}
+#root>header .product-name{font-size:22px;margin-left:12px;padding-left:12px}
+.app-toolbar{display:flex;align-items:center;gap:18px;padding:12px 20px;flex-shrink:0;border-bottom:1px solid #dde4d8;background:white}
+.app-nav{padding:3px;gap:4px;border:1px solid #dce5d7;border-radius:9px;background:#f4f7f1}
+.app-nav button{flex:none;padding:8px 14px;border:0;font-size:13px}
+.app-nav button[aria-current=page]{background:#46752f;color:#fff}
+.app-nav .mobile-preview{display:none}
+.app-main{flex:1;min-height:0;min-width:0;width:100%;max-width:none;margin:0;padding:14px 20px;display:grid;grid-template-columns:minmax(320px,34fr) minmax(0,66fr);gap:16px;align-items:stretch;overflow:hidden}
+.app-main .settings-panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.app-main .sidebar-top{padding:12px 16px;flex-shrink:0}
+.app-main .workflow-nav{padding:0 10px 10px;flex-shrink:0}
+.app-main .workflow-nav button{padding:6px;font-size:12px}
+.app-main .controls{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding:16px 20px;scrollbar-gutter:stable}
+.app-main .workflow-actions{padding:10px 14px;flex-shrink:0}
+.workspace,.preview-screen{min-width:0;min-height:0;height:100%}
+.preview-screen{display:flex;flex-direction:column;gap:12px}
+.preview-screen .viewer{display:flex;flex-direction:column;flex:1;min-height:0}
+.preview-screen .viewer-bar{padding:8px 12px;flex-shrink:0}
+.preview-screen .three-view{flex:1;height:auto;min-height:0;overflow:hidden}
+.preview-screen .layout-view{flex:1;min-height:0;max-height:none;align-content:start;overscroll-behavior:contain}
+.preview-screen .viewer-bottom{padding:8px 12px;flex-shrink:0}
+.preview-screen .stats{flex-shrink:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:12px 0;margin:0}
+.preview-screen .stats span{font-size:10px;margin-bottom:4px}
+.preview-screen .stats strong{font-size:18px}
+.exports-screen{height:100%;overflow:auto;overscroll-behavior:contain;padding:12px 16px;background:#fafcf9;border:1px solid #dde4d8;border-radius:12px;scrollbar-gutter:stable}
+.exports-screen .export-heading{gap:12px;align-items:flex-start}
+#root>.app-footer{flex-shrink:0;width:100%;max-width:none;margin:0;padding:7px 20px;font-size:11px}
+@media(max-width:1100px){.app-main{padding:10px;gap:10px}.preview-screen .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}.preview-screen .stats strong{font-size:16px}}
+@media(max-width:760px){
+ #root>header{height:56px;padding:0 12px}
+ #root>header .brand img{width:130px}
+ #root>header .product-name{font-size:18px;margin-left:8px;padding-left:8px}
+ .app-toolbar{padding:8px 10px;gap:8px;flex-wrap:wrap}
+ .app-toolbar .reset{order:0;padding:8px}
+ .app-toolbar .reset span{display:none}
+ .app-nav{order:1;width:100%}
+ .app-nav button{flex:1;padding:7px 4px;font-size:12px}
+ .app-nav .mobile-preview{display:block}
+ .app-main{display:flex;flex-direction:column;padding:8px;gap:0}
+ .app-main .settings-panel,.app-main .workspace{flex:1;min-height:0;width:100%}
+ .screen-design .workspace,.screen-preview .settings-panel{display:none}
+ .app-main .workflow-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app-main .workflow-nav button{flex-direction:row;text-align:left;gap:5px;font-size:11px}
+ .app-main .workflow-nav button>span{width:18px;height:18px}
+ .exports-screen{padding:12px}
+ #root>.app-footer{padding:5px 10px;font-size:10px}
+ #root>.app-footer span:last-child{display:none}
+ .preview-screen .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:8px 0}
+ .preview-screen .stats>div{padding:0 6px}
+ .preview-screen .stats span{font-size:8px;letter-spacing:0}
+ .preview-screen .stats strong{font-size:12px;white-space:normal}
+ .preview-screen .stats small{font-size:9px}
+}
+@media(max-height:600px){
+ #root>header{height:48px}
+ .app-toolbar{padding-top:5px;padding-bottom:5px}
+ .app-main .sidebar-top{display:none}
+ .app-main .workflow-nav button{padding:4px}
+ #root>.app-footer{display:none}
+ .preview-screen .three-label,.preview-screen .three-instructions{display:none}
+ .view-navigator{bottom:8px;right:8px;transform:scale(.72);transform-origin:bottom right}
+ .camera-controls{bottom:8px}
+ .camera-projection-controls{top:8px;bottom:auto}
+}
+
+.case-dimension-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;padding:8px 14px;border-bottom:1px solid #dde4d8;background:white;flex-shrink:0}
+.case-dimension-summary>div{min-width:0;border-left:3px solid transparent;padding-left:8px}
+.case-dimension-summary>div.is-editing{border-color:#46752f}
+.case-dimension-summary span{display:block;font-size:12px;color:#586451}
+.case-dimension-summary strong{display:block;font-size:15px;color:#36572b;overflow-wrap:anywhere}
+.case-dimension-summary small{font-size:10px;font-weight:400;white-space:nowrap}
+.case-dimension-summary p{grid-column:1/-1;font-size:10px;line-height:1.3}
+.preview-screen .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.case-dimension-summary{padding:7px 8px;gap:5px}.case-dimension-summary strong{font-size:13px}.case-dimension-summary span{font-size:11px}}
+
+/* Project actions live in the application toolbar; the library opens above the workspace. */
+.app-toolbar{gap:12px}
+.app-toolbar .project-controls{flex:1;min-width:0;max-width:none;margin:0;padding:0;gap:10px;align-items:center;border-radius:0}
+.app-toolbar .project-controls>label{flex:1 1 160px;min-width:100px;gap:2px;font-size:10px}
+.app-toolbar .project-controls input[type=text]{min-width:0;width:100%;padding:7px 9px;min-height:36px;font-size:14px}
+.project-toolbar-actions{display:flex;gap:5px;flex-shrink:0}
+.project-toolbar-actions button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.project-library-popover{position:fixed;inset:0;margin:auto;width:min(680px,calc(100vw - 24px));max-height:75dvh;overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid #cbd5c5;border-radius:12px;background:#fff;color:#333;box-shadow:0 12px 48px #14200d40}
+.project-library-popover::backdrop{background:#14200d33}
+.project-library-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.project-library-heading h2{margin:0}
+.project-library-heading>button{display:grid;place-items:center;padding:8px}
+.app-toolbar .project-error{margin:0;font-size:12px}
+@media(max-width:1450px){.project-toolbar-actions button>span{display:none}.app-toolbar .project-toolbar-actions button{padding:9px}}
+@media(max-width:760px){
+ .app-toolbar .project-controls{flex-basis:calc(100% - 48px);gap:6px}
+ .app-toolbar .project-controls>label{flex:1 1 100px;min-width:70px}
+ .project-toolbar-actions{gap:3px}
+ .app-toolbar .project-toolbar-actions button{padding:7px;min-height:34px}
+ .app-toolbar .project-controls>label{font-size:10px}
+ .project-library-popover{padding:14px;max-height:80dvh}
+}
+@media(max-width:420px){.app-toolbar .project-controls>label{flex-basis:100%}.app-toolbar .project-controls{flex-wrap:wrap}.app-toolbar .reset{align-self:flex-start}}
+
+/* Step 6 keeps a compact model above the complete export workflow. */
+.is-review .workspace{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.is-review .preview-screen{height:clamp(360px,48dvh,460px);margin-bottom:12px;gap:8px}
+.is-review .exports-screen{height:auto;overflow:visible;scrollbar-gutter:auto}
+.is-review .preview-screen .stats{padding:8px 0}
+.is-review .view-navigator{bottom:8px;right:8px;transform:scale(.7);transform-origin:bottom right}
+.is-review .three-label,.is-review .three-instructions{display:none}
+.is-review .camera-controls{bottom:8px}
+.is-review .camera-projection-controls{top:8px;bottom:auto}
+@media(max-width:760px){.is-review .preview-screen{height:390px}}
+
+.panel-cutout-workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);flex:1;min-height:0}
+.panel-selector{grid-column:1/-1;border-bottom:1px solid #dae3d5;padding:8px 18px;background:#f6f9f3}
+.panel-selector .select-label{display:flex;gap:16px;align-items:center;margin:0;font-weight:700}
+.panel-selector select{width:auto;max-width:75%;margin:0}
+.panel-cutout-stage{display:flex;flex-direction:column;min-height:0;min-width:0;padding:16px;background:#f1f4ee}
+.panel-cutout-stage>.cutout-face{flex:1;min-height:0;height:100%;background:white;border:1px solid #d9e2d4}
+.panel-cutout-stage>.hint{font-size:12px;margin:10px 0 0}
+.panel-cutout-inspector{min-height:0;overflow:auto;padding:16px 18px;border-left:1px solid #dae3d5}
+.panel-cutout-inspector>.select-label:first-child{margin-top:0}
+.panel-cutout-workspace.is-drawing{grid-template-columns:minmax(0,1fr)}
+.is-drawing>.panel-cutout-inspector,.is-drawing>.panel-cutout-stage>.cutout-face,.is-drawing>.panel-cutout-stage>.hint{display:none}
+.is-drawing>.panel-cutout-stage{padding:0}
+.custom-cutout-embedded{display:flex;flex-direction:column;min-height:0;flex:1}
+.custom-cutout-embedded .custom-cutout-footer{padding:10px 16px}
+.panel-cutout-dialog>.custom-cutout-footer{padding:10px 18px}
+@media(max-width:800px){.panel-cutout-workspace{grid-template-columns:minmax(0,1fr) 245px}.panel-cutout-inspector{padding:12px}}
+@media(max-width:600px){
+ .panel-cutout-workspace{display:flex;flex-direction:column;overflow:auto}
+ .panel-selector{flex-shrink:0;padding:8px 12px}
+ .panel-selector .select-label{font-size:12px;gap:8px}
+ .panel-cutout-stage{min-height:320px;flex-shrink:0;padding:10px}
+ .panel-cutout-inspector{overflow:visible;border-left:0;border-top:1px solid #dae3d5}
+ .panel-cutout-workspace.is-drawing{overflow:hidden}
+ .is-drawing>.panel-cutout-stage{flex:1;min-height:0}
+ .panel-cutout-dialog>.custom-cutout-footer .hint{display:none}
+}
+.panel-clearance-legend{font-size:11px;line-height:1.4;color:#785133;margin:0 0 8px;flex-shrink:0}
+
+.unified-cutout-workspace{grid-template-columns:minmax(0,1fr)}
+.unified-cutout-workspace>.panel-cutout-stage{padding:0}
+.unified-cutout-workspace .custom-cutout-inspector{width:auto}
+.plate-dimensions text{font-family:Lato,sans-serif;font-weight:700}
+@media(max-width:600px){
+ .panel-cutout-workspace.unified-cutout-workspace{overflow:hidden}
+ .unified-cutout-workspace>.panel-cutout-stage{flex:1;min-height:0}
+}
+
+.placed-cutout-overview{margin-bottom:16px}
+.custom-cutout-inspector .placed-cutout-overview h3{margin:0 0 9px}
+.placed-cutout-overview h3 span{font-weight:400;color:#64745c}
+.placed-cutout-list{display:flex;flex-direction:column;gap:6px}
+.placed-cutout-row{display:flex;align-items:center;gap:3px;border:1px solid #d9e2d4;border-radius:7px;padding:3px;background:#fff}
+.placed-cutout-row.chosen{border-color:#62a044;background:#edf5e8}
+.placed-cutout-row>button{display:flex;align-items:center;justify-content:center;flex-shrink:0;border:0;background:transparent;padding:7px;min-height:34px}
+.placed-cutout-row>.placed-cutout-select{flex:1;min-width:0;justify-content:flex-start;text-align:left;font-size:12px;overflow-wrap:anywhere}
+.placed-cutout-row>.delete-cutout{color:#a3392a}
