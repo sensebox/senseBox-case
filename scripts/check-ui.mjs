@@ -11,11 +11,13 @@ import FreeformHandles from '${root}FreeformHandles.jsx';
 import {pathShape,cornerNode} from '${root}freeform.js';
 import CutoutDimensions from '${root}CutoutDimensions.jsx';
 import CustomCutoutEditor from '${root}CustomCutoutEditor.jsx';
+import {PanelCutoutWorkspace} from '${root}CutoutEditor.jsx';
+import {catalog,outlets,extras} from '${root}cutouts.js';
 import ProjectControls from '${root}ProjectControls.jsx';
 import MaterialExport from '${root}MaterialExport.jsx';
 import BundleExport from '${root}BundleExport.jsx';
 import Assembly from '${root}Assembly3D.jsx';
-import {defaults} from '${root}geometry.js';import {defaultMaterial} from '${root}material.js';import {setLanguage} from '${root}i18n.js';
+import {defaults,panels} from '${root}geometry.js';import {defaultMaterial} from '${root}material.js';import {setLanguage} from '${root}i18n.js';
 const noop=()=>{};
 const freeform=pathShape({id:'freeform',x:0,y:0,rotation:0},[cornerNode(0,0),cornerNode(20,0),cornerNode(10,20)]);
 const customShapes=[{id:'shape',kind:'circle',x:0,y:0,width:12.34,height:12.34,rotation:0}];
@@ -27,6 +29,15 @@ if(tab==='dimensions')assert(html.includes(lang==='de'?'Außenbreite':'Overall w
 if(tab==='method')assert(html.includes(lang==='de'?'Fertigungsverfahren':'Fabrication method'));
 }
 for(const initial of [undefined,{name:'Opening',customShapes},{name:'Path',customShapes:[freeform]}]){const html=renderToStaticMarkup(<CustomCutoutEditor initial={initial} onSave={noop} onCancel={noop}/>);assert(html.includes('viewBox='));assert(html.includes('<dialog'));assert(html.includes('custom-cutout-preview'));assert(html.includes('custom-cutout-inspector'));assert(html.includes('draggable="true"'));assert(!html.includes('NaN'));if(initial?.name==='Opening')assert(html.includes('12.34'));if(initial?.name==='Path')assert(html.includes(lang==='de'?'Punkte bearbeiten':'Edit points'));}
+for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{fullPrint:true,mixedWalls:true}]){
+ const p={...defaults,...flags};
+ const workspace=renderToStaticMarkup(<PanelCutoutWorkspace p={p} setP={noop}/>);
+ assert(workspace.includes('panel-backdrop'));assert(workspace.includes('shape-toolbar'));assert(workspace.includes('plate-dimensions'));assert(!workspace.includes('Create custom cutout'));assert(!workspace.includes('Eigenen Ausschnitt erstellen'));
+ for(const preset of [...catalog.patterns,...outlets,...extras])assert(workspace.includes('value="'+preset.id+'"'));
+ for(const panel of panels(p))assert(workspace.includes('value="'+panel.id+'"'));
+ const embedded=renderToStaticMarkup(<CustomCutoutEditor embedded p={p} panel={panels(p)[0]} onSave={noop} onCancel={noop}/>);
+ assert(embedded.includes('panel-backdrop'));assert(!embedded.includes('<dialog'));
+}
 const handles=renderToStaticMarkup(<svg><FreeformHandles shape={freeform} index={0} size={1} onStart={noop}/></svg>);assert(handles.includes('freeform-handles'));assert(!handles.includes('NaN'));
 const pair=[...customShapes,{...customShapes[0],id:'second',x:30,y:20}];
 for(const reference of ['centres','edges']){const html=renderToStaticMarkup(<svg><CutoutDimensions shapes={pair} selected={['shape','second']} view={{width:100,height:80}} reference={reference} onCommit={noop}/></svg>);assert(html.includes('cutout-dimensions'));assert(html.includes('role="button"'));assert(html.includes('tabindex="0"'));assert(html.includes('mm'));assert(!html.includes('NaN'));}
