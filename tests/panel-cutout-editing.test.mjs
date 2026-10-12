@@ -5,6 +5,7 @@ import {shapePoints,shapeBounds,generateCustomCutout} from '../src/customCutout.
 import {placedCuts,assemblyObstacles} from '../src/cutouts.js';
 import {cornerDimensions} from '../src/corner.js';
 import {panelView,shapesOnPanel,panelCutoutPlacement} from '../src/panelCutoutEditing.js';
+import {alignShapes} from '../src/cutoutEditing.js';
 import Module from 'manifold-3d';
 const wasm=await Module();wasm.setup();
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`);
@@ -38,5 +39,24 @@ test('panel view contains the full outline and clearance zones across manufactur
    for(const [x,y] of q.outline){assert.ok(x>view.x&&x<view.x+view.width);assert.ok(y>view.y&&y<view.y+view.height);}
    for(const r of assemblyObstacles(q,p,cornerDimensions(p))){assert.ok(r.x-1>=view.x);assert.ok(r.y-1>=view.y);assert.ok(r.x+r.w+1<=view.x+view.width);assert.ok(r.y+r.h+1<=view.y+view.height);}
   }
+ }
+});
+
+test('mixed panel alignment translates saved custom geometry without changing rotation or other cutouts',()=>{
+ const custom={...generateCustomCutout(shapes,wasm),id:'custom',panel:'front',x:65,y:24,rotation:37};
+ const preset={id:'preset',type:'senseBox_25x25-holes',panel:'front',x:25,y:12,rotation:90};
+ const imported={...custom,id:'imported',customShapes:undefined,x:30,y:42};
+ const untouched={...preset,id:'other-panel',panel:'back'};
+ const items=[preset,custom,imported,untouched];
+ for(const [axis,key,target] of [['x','y',26],['y','x',40]]){
+  const result=alignShapes(items,['preset','custom','imported'],axis);
+  for(let i=0;i<3;i++){
+   assert.deepEqual(result[i],{...items[i],[key]:target});
+   const before=placedCuts(items[i]).flatMap(c=>c.points),after=placedCuts(result[i]).flatMap(c=>c.points);
+   before.forEach((point,j)=>point.forEach((value,k)=>close(after[j][k],value+(k===(key==='x'?0:1)?target-items[i][key]:0))));
+  }
+  assert.equal(result[3],untouched);
+  const before=shapesOnPanel(custom),reopened=shapesOnPanel(result[1]);
+  before.forEach((shape,i)=>{close(reopened[i][key],shape[key]+target-custom[key]);close(reopened[i].rotation,shape.rotation);});
  }
 });

@@ -19,7 +19,7 @@ async function geometryModule(){
  if(!ready)ready=Promise.all([import('manifold-3d'),import('manifold-3d/manifold.wasm?url')]).then(async([module,url])=>{const wasm=await module.default({locateFile:()=>url.default});wasm.setup();return wasm;}).catch(error=>{ready=null;throw error;});
  return ready;
 }
-export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=false,p,panel,inspectorTop,inspectorContent,panelFeatures=[],selectedFeature,onSelectFeature,onMoveFeature}){
+export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=false,p,panel,inspectorTop,inspectorContent,panelFeatures=[],selectedFeatures=[],onSelectFeature,onMoveFeature}){
  const [shapes,setShapes]=useState(()=>panel?shapesOnPanel(initial):(initial?.customShapes?.map(s=>({...s}))||[]));
  const [selected,setSelected]=useState(()=>shapes[0]?[shapes[0].id]:[]),[name,setName]=useState(initial?.name||t('Custom cutout'));
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[view,setView]=useState(()=>panel?panelView(panel):fitCutoutView(shapes));
@@ -39,6 +39,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
   if(!embedded){dialog.current.showModal();document.body.style.overflow='hidden';}
   return()=>{mounted.current=false;document.body.style.overflow=overflow;previous?.focus();};
  },[]);
+ useEffect(()=>{if(selectedFeatures.length)setSelected([]);},[selectedFeatures.join('|')]);
  useEffect(()=>{if(panel)setView(panelView(panel));},[panel?.id]);
  const contextP=panel?{...p,cutouts:(p.cutouts||[]).filter(c=>c.id!==initial?.id)}:null;
  const contextPanel=panel?panels({...contextP,kerf:0}).find(q=>q.id===panel.id):null;
@@ -51,11 +52,11 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
  function point(e){const p=ref.current.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(ref.current.getScreenCTM().inverse());}
  function add(kind,p={x:view.x+view.width/2,y:view.y+view.height/2}){
   if(busy||shapes.length>=50||kind==='freeform'||!shapeTypes.includes(kind))return;
-  setPen(null);
+  setPen(null);onSelectFeature?.(null);
   const id=crypto.randomUUID(),round=v=>Math.max(-10000,Math.min(10000,snap?Math.round(v):+v.toFixed(2)));
   change([...shapes,{id,kind,x:round(p.x),y:round(p.y),width:10,height:10,rotation:0}]);setSelected([id]);setPan(false);
  }
- function beginPen(){setPen([]);setSelected([]);setPan(false);setNodeShape(null);setError('');ref.current?.focus();}
+ function beginPen(){onSelectFeature?.(null);setPen([]);setSelected([]);setPan(false);setNodeShape(null);setError('');ref.current?.focus();}
  function penDown(e){
   if(busy||e.button!==0||pen===null)return;
   e.preventDefault();e.stopPropagation();ref.current.focus();if(pen.length>=64)return;
@@ -76,7 +77,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
   change([...shapes,...copies]);setSelected(copies.map(s=>s.id));
  }
  function remove(){if(!selected.length)return;change(shapes.filter(s=>!selected.includes(s.id)));setSelected([]);}
- function select(id,extend){if(!extend&&id!==selected[0])setPointIndex(0);setSelected(list=>extend?(list.includes(id)?list.filter(x=>x!==id):[...list,id]):[id]);}
+ function select(id,extend){onSelectFeature?.(null);if(!extend&&id!==selected[0])setPointIndex(0);setSelected(list=>extend?(list.includes(id)?list.filter(x=>x!==id):[...list,id]):[id]);}
  function start(e,mode,id){
   if(busy||e.button!==0)return;
   if(pen!==null&&mode!=='pan'){penDown(e);return;}
@@ -84,7 +85,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
   const p=point(e);
   if(mode==='move'&&e.shiftKey){select(id,true);return;}
   const ids=mode==='move'?(selected.includes(id)?selected:[id]):selected;
-  if(mode==='move')setSelected(ids);
+  if(mode==='move'){setSelected(ids);onSelectFeature?.(null);}
   drag.current={mode,id,ids,p,before:shapes,view,clientX:e.clientX,clientY:e.clientY};
   ref.current.setPointerCapture(e.pointerId);
  }
@@ -92,7 +93,8 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
   if(busy||e.button!==0)return;
   if(pan){start(e,'pan');return;}
   if(pen!==null){penDown(e);return;}
-  e.preventDefault();e.stopPropagation();ref.current.focus();setSelected([]);onSelectFeature?.(item.id);
+  e.preventDefault();e.stopPropagation();ref.current.focus();setSelected([]);onSelectFeature?.(item.id,e.shiftKey);
+  if(e.shiftKey)return;
   drag.current={mode:'feature',id:item.id,p:point(e),x:item.x,y:item.y,before:shapes,view};ref.current.setPointerCapture(e.pointerId);
  }
  function move(e){
@@ -133,7 +135,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
   const cmd=e.metaKey||e.ctrlKey,key=e.key.toLowerCase();
   if(pen!==null){if(e.key==='Enter'&&pen.length>=3){e.preventDefault();closePen();}if((cmd&&key==='z')||e.key==='Backspace'){e.preventDefault();setPen(p=>p.slice(0,-1));}return;}
   if(cmd&&['a','d','z','y'].includes(key)){
-   e.preventDefault();if(key==='a')setSelected(shapes.map(s=>s.id));if(key==='d')duplicate();if(key==='z')e.shiftKey?redo():undo();if(key==='y')redo();return;
+   e.preventDefault();if(key==='a'){onSelectFeature?.(null);setSelected(shapes.map(s=>s.id));}if(key==='d')duplicate();if(key==='z')e.shiftKey?redo():undo();if(key==='y')redo();return;
   }
   if(['Delete','Backspace'].includes(e.key)){e.preventDefault();editingNodes?removePoint():remove();}
   const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
@@ -154,7 +156,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
      {panel&&<p className="panel-clearance-legend">{t('Transparent green: panel. Orange: reserved areas plus clearance — 1 mm at edges, walls and corners; 0.5 mm around holes and slots.')}</p>}
      {pen!==null&&<div className="freeform-tools"><span>{t('Click to add points; drag to create curves. Click the first point or Close path to finish.')}</span><button type="button" disabled={pen.length<3} onClick={closePen}>{t('Close path')}</button><button type="button" disabled={!pen.length} onClick={()=>setPen(p=>p.slice(0,-1))}>{t('Undo point')}</button><button type="button" onClick={()=>{setPen(null);setError('');}}>{t('Cancel path')}</button></div>}
      {selected.length===2&&<label className="cutout-measure-reference">{t('Measure spacing')}<select value={measureReference} onChange={e=>setMeasureReference(e.target.value)}><option value="centres">{t('Centre to centre')}</option><option value="edges">{t('Bounding edges')}</option></select><span>{t('First selected shape stays fixed when editing spacing.')}</span></label>}
-     <svg className={'custom-cutout-canvas'+(pan?' is-panning':'')} ref={ref} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} tabIndex={0} role="group" aria-label={t('Shape editing canvas')} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';}} onDrop={e=>{e.preventDefault();add(e.dataTransfer.getData('application/x-cutout-shape'),point(e));}} onPointerDown={e=>{if(pan)start(e,'pan');else if(pen!==null)penDown(e);else {setSelected([]);ref.current.focus();}}} onPointerMove={move} onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>finish()}>
+     <svg className={'custom-cutout-canvas'+(pan?' is-panning':'')} ref={ref} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} tabIndex={0} role="group" aria-label={t('Shape editing canvas')} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';}} onDrop={e=>{e.preventDefault();add(e.dataTransfer.getData('application/x-cutout-shape'),point(e));}} onPointerDown={e=>{if(pan)start(e,'pan');else if(pen!==null)penDown(e);else {setSelected([]);onSelectFeature?.(null);ref.current.focus();}}} onPointerMove={move} onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>finish()}>
       <defs><pattern id={gridId} width={gridStep} height={gridStep} patternUnits="userSpaceOnUse"><path d={`M${gridStep},0H0V${gridStep}`} fill="none" stroke="#dce5d7" strokeWidth=".6" vectorEffect="non-scaling-stroke"/></pattern></defs>
       <rect x={view.x} y={view.y} width={view.width} height={view.height} fill={`url(#${gridId})`}/>
       <path d={`M${view.x},0H${view.x+view.width}M0,${view.y}V${view.y+view.height}`} stroke="#9bad91" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
@@ -162,7 +164,7 @@ export default function CustomCutoutEditor({initial,onSave,onCancel,embedded=fal
       {contextPanel&&<PlateDimensions q={contextPanel}/>}
       {panelFeatures.map(item=>{const size=cutoutSize(item);return <g key={item.id} transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`} onPointerDown={e=>startFeature(e,item)} style={{cursor:'move'}}>
        {isHolder(item)&&<g fill="#00b4e4" fillOpacity=".35" stroke="#007a9c" strokeWidth=".3"><rect x="-38" y="-41.75" width="76" height="7.7"/><rect x="-38" y="34.05" width="76" height="7.7"/></g>}
-       <rect x={-size.w/2-1} y={-size.h/2-1} width={size.w+2} height={size.h+2} fill="transparent" stroke={item.id===selectedFeature?'#a18200':'#007a9c'} strokeWidth=".4" strokeDasharray="1.5 1"/><circle r="1" fill="#007a9c"/>
+       <rect x={-size.w/2-1} y={-size.h/2-1} width={size.w+2} height={size.h+2} fill="transparent" stroke={selectedFeatures.includes(item.id)?'#a18200':'#007a9c'} strokeWidth=".4" strokeDasharray="1.5 1"/><circle r="1" fill="#007a9c"/>
       </g>;})}
       {shapes.map((s,i)=><polygon key={s.id} points={rings[i].map(p=>p.join(',')).join(' ')} fill="#b8d5a6" stroke={selected.includes(s.id)?'#365c24':'#789365'} strokeWidth={selected.includes(s.id)?2:1} vectorEffect="non-scaling-stroke" onPointerDown={e=>start(e,pan?'pan':'move',s.id)}><title>{`${i+1}. ${t(labels[s.kind])}`}</title></polygon>)}
       {active&&!pan&&!editingNodes&&pen===null&&<g transform={`translate(${active.x} ${active.y}) rotate(${active.rotation})`} className="custom-shape-handles">

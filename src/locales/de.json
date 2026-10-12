@@ -614,6 +614,8 @@
   "Filled areas become openings. Overlapping shapes merge when saved.": "Gefüllte Flächen werden zu Öffnungen. Überlappende Formen werden beim Speichern verbunden.",
   "Shapes": "Formen",
   "Shape measurements": "Formmaße",
+  "cutouts selected": "Ausschnitte ausgewählt",
+  "Shift-click cutouts in the list or canvas to select several for alignment.": "Mit Umschalt-Klick Ausschnitte in der Liste oder Zeichenfläche zum gemeinsamen Ausrichten auswählen.",
   "shapes selected": "Formen ausgewählt",
   "Align centres horizontally": "Mittelpunkte horizontal ausrichten",
   "Align centres vertically": "Mittelpunkte vertikal ausrichten",
