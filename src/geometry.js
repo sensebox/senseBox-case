@@ -14,11 +14,7 @@ import {
   engravingMarkup,
   validateDecorations,
 } from "./cutouts.js";
-import {
-  cornerDimensions,
-  transformCornerVertex,
-  wallInterior,
-} from "./corner.js";
+import { cornerDimensions, transformCornerVertex, wallInterior } from "./corner.js";
 export const defaults = {
   cornerScrewLength: 10,
   levelScrewLength: 10,
@@ -71,16 +67,11 @@ export function divPositions(p, axis) {
   const custom = p[axis + "Positions"];
   if (Array.isArray(custom))
     return custom
-      .map(
-        (v) => inside + v * (p[axis === "x" ? "width" : "depth"] - 2 * inside),
-      )
+      .map((v) => inside + v * (p[axis === "x" ? "width" : "depth"] - 2 * inside))
       .sort((a, b) => a - b);
   let n = p[axis === "x" ? "nx" : "ny"];
   let len = p[axis === "x" ? "width" : "depth"] - 2 * inside;
-  return Array.from(
-    { length: n },
-    (_, i) => inside + (len * (i + 1)) / (n + 1),
-  );
+  return Array.from({ length: n }, (_, i) => inside + (len * (i + 1)) / (n + 1));
 }
 export function dividerSegments(p) {
   const inside = cornerDimensions(p).interior;
@@ -95,8 +86,7 @@ export function dividerSegments(p) {
       const end =
         span?.side === "start"
           ? opposite[span.target] - p.divThickness / 2
-          : p[axis === "x" ? "depth" : "width"] -
-            wallInterior(p, axis === "x" ? "back" : "right");
+          : p[axis === "x" ? "depth" : "width"] - wallInterior(p, axis === "x" ? "back" : "right");
       return {
         axis,
         at,
@@ -122,11 +112,7 @@ export function compartmentCount(p) {
           sum +
           segments.filter(
             (b) =>
-              b.axis === "y" &&
-              b.at > a.start &&
-              b.at < a.end &&
-              a.at > b.start &&
-              a.at < b.end,
+              b.axis === "y" && b.at > a.start && b.at < a.end && a.at > b.start && a.at < b.end,
           ).length,
         0,
       )
@@ -149,11 +135,7 @@ export function panels(p) {
   data.push(...levelPanels(p));
   segments.forEach((segment) => {
     const { axis, at, index, start, end, startWall, endWall } = segment;
-    const leftTab = startWall
-        ? p.wallTabs
-          ? wallThickness(p)
-          : 0
-        : p.divThickness,
+    const leftTab = startWall ? (p.wallTabs ? wallThickness(p) : 0) : p.divThickness,
       rightTab = endWall ? (p.wallTabs ? wallThickness(p) : 0) : p.divThickness;
     data.push({
       ...segment,
@@ -187,9 +169,7 @@ export function panels(p) {
           : null;
       if (axis)
         for (const { at } of segments.filter(
-          (s) =>
-            s.axis === axis &&
-            (["front", "left"].includes(q.id) ? s.startWall : s.endWall),
+          (s) => s.axis === axis && (["front", "left"].includes(q.id) ? s.startWall : s.endWall),
         ))
           for (const yy of tabLevels(p))
             q.rects.push({
@@ -220,11 +200,7 @@ export function panels(p) {
       ? segments
           .filter(
             (s) =>
-              s.axis !== q.axis &&
-              s.at > q.start &&
-              s.at < q.end &&
-              q.at > s.start &&
-              q.at < s.end,
+              s.axis !== q.axis && s.at > q.start && s.at < q.end && q.at > s.start && q.at < s.end,
           )
           .map((s) => s.at - q.origin)
       : [];
@@ -301,13 +277,9 @@ export function panels(p) {
           `<rect x="${f(r.x + k / 2)}" y="${f(r.y + k / 2)}" width="${f(r.w - k)}" height="${f(r.h - k)}" rx="${f(Math.max(0, r.r - k / 2))}"/>`,
       )
       .join("");
-    q.customCuts = (p.cutouts || [])
-      .filter((c) => c.panel === q.id)
-      .flatMap((c) => placedCuts(c));
+    q.customCuts = (p.cutouts || []).filter((c) => c.panel === q.id).flatMap((c) => placedCuts(c));
     q.customSVG = cutMarkup(
-      (p.cutouts || [])
-        .filter((c) => c.panel === q.id)
-        .flatMap((c) => placedCuts(c, k)),
+      (p.cutouts || []).filter((c) => c.panel === q.id).flatMap((c) => placedCuts(c, k)),
     );
     return q;
   });
@@ -317,8 +289,7 @@ export function panelMarkup(q, p) {
     `<path d="${q.path}"/>` +
     q.holes
       .map(
-        (v) =>
-          `<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(Math.max(0.01, v.r - p.kerf / 2))}"/>`,
+        (v) => `<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(Math.max(0.01, v.r - p.kerf / 2))}"/>`,
       )
       .join("") +
     q.extra +
@@ -328,9 +299,7 @@ export function panelMarkup(q, p) {
 export function svg(p, selected) {
   let all = panels(p).filter((q) => !q.printedLevel);
   if (selected)
-    all = all
-      .filter((q) => q.id === selected)
-      .map((q) => ({ ...q, x: p.gap, y: p.gap }));
+    all = all.filter((q) => q.id === selected).map((q) => ({ ...q, x: p.gap, y: p.gap }));
   let cursor = p.gap;
   all = all.map((q) => {
     const b = outlineBounds(q);
@@ -360,8 +329,7 @@ export function validate(p) {
   if (!p.laserOnly && p.cornerHoleOffset) {
     const radius = cd.bore / 2,
       inset = cd.screwInset;
-    const innerLimit =
-      p.fullPrint && !p.mixedWalls ? cd.footprint : 8 * cd.scale + cd.delta;
+    const innerLimit = p.fullPrint && !p.mixedWalls ? cd.footprint : 8 * cd.scale + cd.delta;
     const chamfer = p.fullPrint ? p.chamfer : 4 * cd.scale;
     if (
       !Number.isFinite(p.cornerHoleOffset) ||
@@ -381,23 +349,13 @@ export function validate(p) {
       p.printedWallThickness > 12)
   )
     e.push("Printed wall thickness must be between 0.6 and 12 mm.");
-  if (
-    !p.laserOnly &&
-    !p.fullPrint &&
-    selectedInsert(p) &&
-    p.height < 2 * cd.endDepth + 2
-  )
+  if (!p.laserOnly && !p.fullPrint && selectedInsert(p) && p.height < 2 * cd.endDepth + 2)
     e.push(
       `Increase body height to at least ${(2 * cd.endDepth + 2).toFixed(1)} mm for the selected insert pockets and 2 mm between them.`,
     );
   if (p.width <= 2 * cd.footprint + 10 || p.depth <= 2 * cd.footprint + 10)
-    e.push(
-      "Increase width or depth: corners need at least 10 mm between them.",
-    );
-  if (p.height < 16)
-    e.push(
-      "Corner height must be at least 16 mm to preserve its end features.",
-    );
+    e.push("Increase width or depth: corners need at least 10 mm between them.");
+  if (p.height < 16) e.push("Corner height must be at least 16 mm to preserve its end features.");
   if (!p.laserOnly && (cd.setback >= cd.footprint || cd.setback < cd.interior))
     e.push(
       "Panel overlap must be at least the panel thickness and less than the corner footprint.",
@@ -406,8 +364,7 @@ export function validate(p) {
     e.push("Divider height must be between 5 mm and the body height.");
   if (p.kerf >= Math.min(screwDiameter(p), p.divThickness))
     e.push("Kerf must be smaller than holes and divider thickness.");
-  if (!p.laserOnly && p.chamfer > Math.min(p.width, p.depth) / 2)
-    e.push("Chamfer is too large.");
+  if (!p.laserOnly && p.chamfer > Math.min(p.width, p.depth) / 2) e.push("Chamfer is too large.");
   for (let axis of ["x", "y"]) {
     let pos = divPositions(p, axis),
       length = p[axis === "x" ? "width" : "depth"];
@@ -419,22 +376,11 @@ export function validate(p) {
           v + p.divThickness / 2 > length - cd.interior,
       )
     )
-      e.push(
-        "A divider is outside the usable interior. Move it away from the wall.",
-      );
-    if (
-      pos.some(
-        (v, i) => i > 0 && v - pos[i - 1] <= p.divThickness + p.clearance + 1,
-      )
-    )
-      e.push(
-        "Dividers are too closely spaced. Leave at least 1 mm between joints.",
-      );
+      e.push("A divider is outside the usable interior. Move it away from the wall.");
+    if (pos.some((v, i) => i > 0 && v - pos[i - 1] <= p.divThickness + p.clearance + 1))
+      e.push("Dividers are too closely spaced. Leave at least 1 mm between joints.");
   }
-  if (
-    !p.fullPrint &&
-    ((p.wallTabs && p.nx + p.ny > 0) || dividerSegments(p).some((s) => s.span))
-  ) {
+  if (!p.fullPrint && ((p.wallTabs && p.nx + p.ny > 0) || dividerSegments(p).some((s) => s.span))) {
     if (
       p.tabInset < 1 ||
       p.tabHeight < 1 ||
@@ -444,9 +390,7 @@ export function validate(p) {
         "Tabs need at least 1 mm end margins and space between them. Reduce tab height or increase divider height.",
       );
     if (p.wallTabs && p.clearance >= wallThickness(p))
-      e.push(
-        "End clearance must be smaller than the wall thickness for tab engagement.",
-      );
+      e.push("End clearance must be smaller than the wall thickness for tab engagement.");
     if (p.wallTabs)
       for (const axis of ["x", "y"])
         for (const at of divPositions(p, axis))
@@ -459,11 +403,7 @@ export function validate(p) {
             );
   }
   for (const c of p.cutouts || []) {
-    if (
-      !Number.isFinite(c.x) ||
-      !Number.isFinite(c.y) ||
-      !Number.isFinite(c.rotation)
-    )
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.rotation))
       e.push("Cutout positions must be finite numbers.");
     if (
       c.width !== undefined &&
@@ -476,16 +416,9 @@ export function validate(p) {
   }
   for (const segment of dividerSegments(p)) {
     for (const holder of holders(p)) {
-      const x =
-          segment.axis === "x"
-            ? segment.at - p.divThickness / 2
-            : segment.start,
-        y =
-          segment.axis === "x"
-            ? segment.start
-            : segment.at - p.divThickness / 2;
-      const w =
-          segment.axis === "x" ? p.divThickness : segment.end - segment.start,
+      const x = segment.axis === "x" ? segment.at - p.divThickness / 2 : segment.start,
+        y = segment.axis === "x" ? segment.start : segment.at - p.divThickness / 2;
+      const w = segment.axis === "x" ? p.divThickness : segment.end - segment.start,
         h = segment.axis === "x" ? segment.end - segment.start : p.divThickness;
       if (
         nearPolygons(
@@ -504,66 +437,44 @@ export function validate(p) {
 
     const span = segment.span;
     if (!p.fullPrint && span && p.clearance >= p.divThickness)
-      e.push(
-        "End clearance must be smaller than divider thickness for internal tab engagement.",
-      );
+      e.push("End clearance must be smaller than divider thickness for internal tab engagement.");
     if (span) {
       const target = dividerSegments(p).find(
         (s) => s.axis !== segment.axis && s.index === span.target,
       );
       if (!["start", "end"].includes(span.side) || !target || target.span)
-        e.push(
-          "Partial dividers must end at an existing full-length perpendicular divider.",
-        );
+        e.push("Partial dividers must end at an existing full-length perpendicular divider.");
     }
     if (
       !Number.isFinite(segment.end - segment.start) ||
       segment.end - segment.start <= p.clearance + 2
     )
-      e.push(
-        "A partial divider is too short. Move its supporting divider or enlarge the case.",
-      );
+      e.push("A partial divider is too short. Move its supporting divider or enlarge the case.");
   }
   if (
     p.threadTolerance < 0 ||
     p.threadTolerance > 0.4 ||
-    ![p.cornerScrewLength, p.levelScrewLength].every(
-      (v) => Number.isFinite(v) && v >= 4 && v <= 40,
-    )
+    ![p.cornerScrewLength, p.levelScrewLength].every((v) => Number.isFinite(v) && v >= 4 && v <= 40)
   )
-    e.push(
-      "Use screw lengths from 4 to 40 mm and a radial thread allowance from 0 to 0.4 mm.",
-    );
-  if (
-    selectedInsert(p)?.printed &&
-    !p.laserOnly &&
-    p.cornerScrewLength <= p.thickness + 1
-  )
-    e.push(
-      "Corner screws must extend at least 1 mm beyond the plate into the printed threads.",
-    );
+    e.push("Use screw lengths from 4 to 40 mm and a radial thread allowance from 0 to 0.4 mm.");
+  if (selectedInsert(p)?.printed && !p.laserOnly && p.cornerScrewLength <= p.thickness + 1)
+    e.push("Corner screws must extend at least 1 mm beyond the plate into the printed threads.");
   if (
     p.levelInsert?.startsWith("thread:") &&
     p.levels?.some(
       (l) =>
         p.levelScrewLength <=
-        (l.fabrication === "printed"
-          ? (l.thickness ?? p.thickness)
-          : p.thickness) +
-          1,
+        (l.fabrication === "printed" ? (l.thickness ?? p.thickness) : p.thickness) + 1,
     )
   )
-    e.push(
-      "Shelf screws must extend at least 1 mm beyond each plate into the printed threads.",
-    );
+    e.push("Shelf screws must extend at least 1 mm beyond each plate into the printed threads.");
   e.push(...validateLevels(p, dividerSegments(p)));
   let ps = panels(p);
   if (p.fullPrint)
     ps = ps.map((q) => {
       const result = { ...q, rects: [], holes: q.id === "base" ? [] : q.holes };
       if (q.axis) {
-        const left =
-            q.start - q.origin - (q.startWall ? 0 : p.divThickness / 2),
+        const left = q.start - q.origin - (q.startWall ? 0 : p.divThickness / 2),
           right = q.end - q.origin + (q.endWall ? 0 : p.divThickness / 2);
         result.outline = [
           [left, 0],
@@ -578,21 +489,15 @@ export function validate(p) {
     for (const c of (p.cutouts || []).filter((c) => c.panel === q.id)) {
       if (
         (c.screwLength !== undefined &&
-          (!Number.isFinite(c.screwLength) ||
-            c.screwLength < 4 ||
-            c.screwLength > 40)) ||
+          (!Number.isFinite(c.screwLength) || c.screwLength < 4 || c.screwLength > 40)) ||
         (c.clampedThickness !== undefined &&
           (!Number.isFinite(c.clampedThickness) ||
             c.clampedThickness < 0 ||
             c.clampedThickness > 20)) ||
         (c.threadTolerance !== undefined &&
-          (!Number.isFinite(c.threadTolerance) ||
-            c.threadTolerance < 0 ||
-            c.threadTolerance > 0.4))
+          (!Number.isFinite(c.threadTolerance) || c.threadTolerance < 0 || c.threadTolerance > 0.4))
       )
-        e.push(
-          `${q.name}: check screw length, clamped thickness and thread allowance.`,
-        );
+        e.push(`${q.name}: check screw length, clamped thickness and thread allowance.`);
       if (
         c.mountInsert?.startsWith("thread:") &&
         (c.screwLength ?? 8) <= (c.clampedThickness ?? 2) + 1
@@ -605,14 +510,9 @@ export function validate(p) {
         screw &&
         (!c.mountInsert || c.mountInsert === "none") &&
         (c.screwLength ?? 8) <
-          panelThickness(p, q) +
-            (c.clampedThickness ?? 2) +
-            screw.diameter * 0.8 +
-            screw.pitch
+          panelThickness(p, q) + (c.clampedThickness ?? 2) + screw.diameter * 0.8 + screw.pitch
       )
-        e.push(
-          `${q.name}: choose a longer screw to clear the plate, mounted part and nut.`,
-        );
+        e.push(`${q.name}: choose a longer screw to clear the plate, mounted part and nut.`);
     }
     const bosses = mountingBosses(p, q);
     const footprints = bosses.map((b) => ({
@@ -629,10 +529,7 @@ export function validate(p) {
         bosses.length
           ? {
               ...q,
-              customCuts: [
-                ...q.customCuts.filter((c) => !replaced.has(c.owner)),
-                ...footprints,
-              ],
+              customCuts: [...q.customCuts.filter((c) => !replaced.has(c.owner)), ...footprints],
             }
           : q,
         p,
@@ -653,17 +550,12 @@ export function validate(p) {
       const space = q.level
         ? Math.min(
             p.lid ? p.height : Infinity,
-            ...(p.levels || [])
-              .filter((l) => l.height > q.elevation)
-              .map((l) => l.height),
+            ...(p.levels || []).filter((l) => l.height > q.elevation).map((l) => l.height),
           ) -
           q.elevation -
           panelThickness(p, q)
         : q.axis
-          ? p[q.axis === "x" ? "width" : "depth"] -
-            cd.interior -
-            q.at -
-            p.divThickness / 2
+          ? p[q.axis === "x" ? "width" : "depth"] - cd.interior - q.at - p.divThickness / 2
           : ["front", "back"].includes(q.id)
             ? p.depth - 2 * cd.interior
             : ["left", "right"].includes(q.id)
@@ -700,9 +592,7 @@ export function validate(p) {
       );
     for (const r of rects.filter((r) => r.joint)) {
       if (r.x < 1 || r.y < 1 || r.x + r.w > q.w - 1 || r.y + r.h > q.h - 1)
-        e.push(
-          `${q.name}: a wall slot needs at least 1 mm of material to the panel edge.`,
-        );
+        e.push(`${q.name}: a wall slot needs at least 1 mm of material to the panel edge.`);
       for (const c of q.holes) {
         let dx = c.x - Math.max(r.x, Math.min(c.x, r.x + r.w)),
           dy = c.y - Math.max(r.y, Math.min(c.y, r.y + r.h));
@@ -725,15 +615,10 @@ export function validate(p) {
   }
   if (
     ps.some((q) =>
-      q.holes.some(
-        (c) =>
-          c.x - c.r < 0 || c.y - c.r < 0 || c.x + c.r > q.w || c.y + c.r > q.h,
-      ),
+      q.holes.some((c) => c.x - c.r < 0 || c.y - c.r < 0 || c.x + c.r > q.w || c.y + c.r > q.h),
     )
   )
-    e.push(
-      "A cutout falls outside a panel. Increase dimensions or disable reference cutouts.",
-    );
+    e.push("A cutout falls outside a panel. Increase dimensions or disable reference cutouts.");
   return [...new Set(e)];
 }
 export async function cornerSTL(p) {
@@ -755,11 +640,7 @@ export async function cornerSTL(p) {
     }
     let a = vs[1].map((v, k) => v - vs[0][k]),
       b = vs[2].map((v, k) => v - vs[0][k]),
-      n = [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-      ],
+      n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
       l = Math.hypot(...n);
     n.forEach((v, k) => view.setFloat32(start + k * 4, v / l, true));
   }

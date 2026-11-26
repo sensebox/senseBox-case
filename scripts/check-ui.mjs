@@ -1,10 +1,14 @@
-import {rolldown} from 'rolldown';
-import {mkdir,writeFile,rm} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
-const folder=new URL('../node_modules/.cache/case-ui-check/',import.meta.url);await mkdir(folder,{recursive:true});
-const entry=new URL('entry.jsx',folder),output=new URL('render.mjs',folder);
-const root=new URL('../src/',import.meta.url).pathname;
-await writeFile(entry,`
+import { rolldown } from "rolldown";
+import { mkdir, writeFile, rm } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+const folder = new URL("../node_modules/.cache/case-ui-check/", import.meta.url);
+await mkdir(folder, { recursive: true });
+const entry = new URL("entry.jsx", folder),
+  output = new URL("render.mjs", folder);
+const root = new URL("../src/", import.meta.url).pathname;
+await writeFile(
+  entry,
+  `
 import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import assert from 'node:assert/strict';
 import SettingsPanel,{workflowSteps} from '${root}SettingsPanel.jsx';
 import FreeformHandles from '${root}FreeformHandles.jsx';
@@ -44,5 +48,24 @@ for(const reference of ['centres','edges']){const html=renderToStaticMarkup(<svg
 for(const element of [<ProjectControls name="My project" projects={[]} material={defaultMaterial} p={defaults}/>,<MaterialExport p={defaults} material={defaultMaterial}/>,<BundleExport p={defaults}/>,<Assembly p={defaults} mesh={[]}/>])assert(renderToStaticMarkup(element).length>0);
 }
 console.log('Rendered every workflow step in both languages across all five manufacturing modes.');
-`);
-try{const bundle=await rolldown({input:entry.pathname,platform:'node',external:['react','react-dom/server','node:assert/strict','manifold-3d','manifold-3d/manifold.wasm?url'],transform:{jsx:{runtime:'automatic'}}});await bundle.write({file:output.pathname,format:'es'});await bundle.close();await import(pathToFileURL(output.pathname).href);}finally{await rm(folder,{recursive:true,force:true});}
+`,
+);
+try {
+  const bundle = await rolldown({
+    input: entry.pathname,
+    platform: "node",
+    external: [
+      "react",
+      "react-dom/server",
+      "node:assert/strict",
+      "manifold-3d",
+      "manifold-3d/manifold.wasm?url",
+    ],
+    transform: { jsx: { runtime: "automatic" } },
+  });
+  await bundle.write({ file: output.pathname, format: "es" });
+  await bundle.close();
+  await import(pathToFileURL(output.pathname).href);
+} finally {
+  await rm(folder, { recursive: true, force: true });
+}

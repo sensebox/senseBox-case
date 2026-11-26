@@ -25,15 +25,7 @@ import Assembly from "./Assembly3D";
 import React, { useMemo, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Box, Download, Layers, RotateCcw, Move3d, Check } from "lucide-react";
-import {
-  defaults,
-  panels,
-  svg,
-  validate,
-  cornerSTL,
-  download,
-  panelMarkup,
-} from "./geometry";
+import { defaults, panels, svg, validate, cornerSTL, download, panelMarkup } from "./geometry";
 import "./style.css";
 function App() {
   const [screen, setScreen] = useState("design");
@@ -48,22 +40,15 @@ function App() {
       } catch {
         return {
           project: null,
-          error:
-            "Browser storage is unavailable. Download your project to keep a copy.",
+          error: "Browser storage is unavailable. Download your project to keep a copy.",
         };
       }
     }),
     [storageError, setStorageError] = useState(restored.error);
-  const [library, setLibrary] = useState(
-      restored.library || { projects: [], activeId: null },
-    ),
-    [projectId, setProjectId] = useState(
-      () => restored.library?.activeId || newProjectId(),
-    );
+  const [library, setLibrary] = useState(restored.library || { projects: [], activeId: null }),
+    [projectId, setProjectId] = useState(() => restored.library?.activeId || newProjectId());
   const [name, setName] = useState(restored.project?.name || "Untitled case"),
-    [material, setMaterial] = useState(
-      restored.project?.material || defaultMaterial,
-    ),
+    [material, setMaterial] = useState(restored.project?.material || defaultMaterial),
     [projectRevision, setProjectRevision] = useState(0),
     [printedState, setPrintedState] = useState(null);
   const [p, setP] = useState(restored.project?.design || defaults),
@@ -92,9 +77,7 @@ function App() {
           );
         setMesh(a);
       })
-      .catch(() =>
-        setNotice("Could not load the reference corner. Reload to try again."),
-      );
+      .catch(() => setNotice("Could not load the reference corner. Reload to try again."));
   }, []);
   useEffect(() => {
     // Do not autosave the fallback design when browser projects could not be restored.
@@ -107,9 +90,7 @@ function App() {
     )
       return;
     try {
-      setLibrary(
-        saveProject(window.localStorage, projectId, name, p, material),
-      );
+      setLibrary(saveProject(window.localStorage, projectId, name, p, material));
       setStorageError("");
     } catch {
       setStorageError(
@@ -119,9 +100,7 @@ function App() {
   }, [name, p, material, projectRevision, projectId]);
   function keepCurrentProject() {
     try {
-      setLibrary(
-        saveProject(window.localStorage, projectId, name, p, material),
-      );
+      setLibrary(saveProject(window.localStorage, projectId, name, p, material));
       setStorageError("");
       return true;
     } catch {
@@ -171,21 +150,14 @@ function App() {
         else newProject(true);
       }
     } catch {
-      setStorageError(
-        "Could not delete the project. Browser storage is unavailable.",
-      );
+      setStorageError("Could not delete the project. Browser storage is unavailable.");
     }
   }
   function saveVersion() {
     try {
-      const next = saveProject(
-        window.localStorage,
-        projectId,
-        name,
-        p,
-        material,
-        { createVersion: true },
-      );
+      const next = saveProject(window.localStorage, projectId, name, p, material, {
+        createVersion: true,
+      });
       setLibrary(next);
       setStorageError("");
       setNotice(
@@ -224,19 +196,14 @@ function App() {
         `Restored version ${version.number} to the working draft. Use Save version to create a new version.`,
       );
     } catch {
-      setStorageError(
-        "Could not restore this version. Browser storage is unavailable or full.",
-      );
+      setStorageError("Could not restore this version. Browser storage is unavailable or full.");
     }
   }
   const printed = printedState?.design === p ? printedState.result : null;
   const printError = printedState?.design === p ? printedState.error : null;
   useEffect(() => {
     if (
-      (!p.fullPrint &&
-        !p.printedPanels &&
-        !p.levels?.length &&
-        !selectedInsert(p)?.printed) ||
+      (!p.fullPrint && !p.printedPanels && !p.levels?.length && !selectedInsert(p)?.printed) ||
       errors.length ||
       p.laserOnly
     )
@@ -268,9 +235,7 @@ function App() {
         "corner-" + p.height + "mm.stl",
         "model/stl",
       );
-      setNotice(
-        "Corner STL downloaded. Print four copies; rotate each into position.",
-      );
+      setNotice("Corner STL downloaded. Print four copies; rotate each into position.");
     } catch {
       setNotice("Download failed. Please try again.");
     }
@@ -332,11 +297,7 @@ function App() {
           <span>{t("Reset design")}</span>
         </button>
       </div>
-      <main
-        className={
-          "app-main screen-" + screen + (tab === "export" ? " is-review" : "")
-        }
-      >
+      <main className={"app-main screen-" + screen + (tab === "export" ? " is-review" : "")}>
         <SettingsPanel
           dimensionMode={dimensionMode}
           setDimensionMode={setDimensionMode}
@@ -465,11 +426,7 @@ function App() {
               <div>
                 <span>
                   {t(
-                    p.fullPrint
-                      ? "CASE BODY"
-                      : p.printedPanels
-                        ? "PRINTED PANELS"
-                        : "LASER PARTS",
+                    p.fullPrint ? "CASE BODY" : p.printedPanels ? "PRINTED PANELS" : "LASER PARTS",
                   )}
                 </span>
                 <strong>
@@ -477,9 +434,7 @@ function App() {
                     p.fullPrint
                       ? 1
                       : parts.filter((q) =>
-                          p.printedPanels
-                            ? !q.level || q.printedLevel
-                            : !q.printedLevel,
+                          p.printedPanels ? !q.level || q.printedLevel : !q.printedLevel,
                         ).length,
                   )}
                   <small>{t(p.fullPrint ? " fused part" : " panels")}</small>
@@ -489,34 +444,23 @@ function App() {
                 <span>{t("PRINTED PARTS")}</span>
                 <strong>
                   {t(
-                    (!p.fullPrint && !p.printedPanels
-                      ? holders(p).length * 2
-                      : 0) +
+                    (!p.fullPrint && !p.printedPanels ? holders(p).length * 2 : 0) +
                       (p.laserOnly
                         ? 0
                         : p.fullPrint
                           ? (p.lid ? 2 : 1) + removableWalls(p).length
                           : p.printedPanels
-                            ? parts.filter((q) => !q.level || q.printedLevel)
-                                .length + 4
+                            ? parts.filter((q) => !q.level || q.printedLevel).length + 4
                             : 4 + parts.filter((q) => q.printedLevel).length),
                   )}
                   <small>
-                    {t(
-                      p.fullPrint || p.printedPanels || holders(p).length
-                        ? " parts"
-                        : " corners",
-                    )}
+                    {t(p.fullPrint || p.printedPanels || holders(p).length ? " parts" : " corners")}
                   </small>
                 </strong>
               </div>
             </div>
           </div>
-          <section
-            className="exports-screen"
-            hidden={tab !== "export"}
-            aria-label={t("Downloads")}
-          >
+          <section className="exports-screen" hidden={tab !== "export"} aria-label={t("Downloads")}>
             <div className="export-heading" id="exports">
               <div>
                 <h2>{t("Ready for the workshop")}</h2>
@@ -585,11 +529,7 @@ function App() {
                 <button
                   type="button"
                   onClick={() =>
-                    download(
-                      printedSTL(holderMesh()),
-                      "MCUs2_Acryl_holder.stl",
-                      "model/stl",
-                    )
+                    download(printedSTL(holderMesh()), "MCUs2_Acryl_holder.stl", "model/stl")
                   }
                 >
                   {t("Download holder rails · STL")}
@@ -601,9 +541,7 @@ function App() {
               p.levels?.some((l) => l.fabrication === "printed") && (
                 <section className="material-export">
                   <h2>{t("Printed level plates")}</h2>
-                  <p>
-                    {t("Print each plate flat, with insert bosses facing up.")}
-                  </p>
+                  <p>{t("Print each plate flat, with insert bosses facing up.")}</p>
                   <div className="downloads">
                     {p.levels
                       .filter((l) => l.fabrication === "printed")
@@ -611,17 +549,11 @@ function App() {
                         <button
                           type="button"
                           key={l.id}
-                          disabled={
-                            !!errors.length ||
-                            !printed?.panels?.["level-" + l.id]
-                          }
+                          disabled={!!errors.length || !printed?.panels?.["level-" + l.id]}
                           onClick={() =>
                             download(
                               printedSTL(printed.panels["level-" + l.id]),
-                              (l.name || "level").replace(
-                                /[^a-zA-Z0-9_-]/g,
-                                "_",
-                              ) + ".stl",
+                              (l.name || "level").replace(/[^a-zA-Z0-9_-]/g, "_") + ".stl",
                               "model/stl",
                             )
                           }
@@ -630,12 +562,8 @@ function App() {
                             <Box />
                           </span>
                           <div>
-                            <strong>
-                              {l.name || t("Printed level plate")}
-                            </strong>
-                            <span>
-                              {t("STL · print flat · bosses facing up")}
-                            </span>
+                            <strong>{l.name || t("Printed level plate")}</strong>
+                            <span>{t("STL · print flat · bosses facing up")}</span>
                           </div>
                           <Download size={18} />
                         </button>
@@ -658,8 +586,7 @@ function App() {
                     !!errors.length ||
                     !mesh.length ||
                     !!(
-                      ((levelsAvailable(p) && p.levels?.length) ||
-                        selectedInsert(p)?.printed) &&
+                      ((levelsAvailable(p) && p.levels?.length) || selectedInsert(p)?.printed) &&
                       !printed?.levelCorner
                     )
                   }
@@ -700,9 +627,7 @@ function App() {
                       </span>
                       <button
                         disabled={!!errors.length}
-                        onClick={() =>
-                          download(svg(p, q.id), q.id + ".svg", "image/svg+xml")
-                        }
+                        onClick={() => download(svg(p, q.id), q.id + ".svg", "image/svg+xml")}
                         aria-label={t("Download " + q.name)}
                       >
                         <Download size={16} />
