@@ -30,8 +30,11 @@ test("MCU model follows panel placement and rotation at fixed scale with adjusta
     assert.equal(board.position.y, -35);
     assert.equal(board.rotation.z, (-37 * Math.PI) / 180);
     assert.equal(board.position.z, ["lid", "back", "right"].includes(panel) ? -5 : 8);
-    assert.equal(board.scale.x, 1);
+    assert.equal(Math.abs(board.scale.x), 1);
     assert.equal(board.scale.y, 1);
+    // The board is never mirrored, whichever way the panel frame is oriented.
+    model.updateMatrixWorld(true);
+    assert.ok(board.matrixWorld.determinant() > 0, `${panel} board is mirrored`);
     const restored = parseProject(serializeProject("MCU", p, defaultMaterial));
     assert.deepEqual(restored.design.cutouts, [cutout]);
     disposeModel(model);

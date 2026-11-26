@@ -29,6 +29,7 @@ export function renderThumbnails(geometries, size = 160) {
   for (const [id, geometry] of Object.entries(geometries)) {
     // Board geometry lies in the XY plane (PCB face up along +Z).
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.x = geometry.userData.handedness ?? 1;
     scene.add(mesh);
     const box = new THREE.Box3().setFromObject(mesh),
       centre = box.getCenter(new THREE.Vector3()),

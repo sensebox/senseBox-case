@@ -127,7 +127,8 @@ export function createModel(
     object.userData.partId = q.id;
     // Lets the 3D editor map pointer rays onto panel coordinates.
     object.userData.panel = { q, thickness: panelThickness(p, q) };
-    const m = new THREE.Matrix4().makeBasis(...basis.map((v) => new THREE.Vector3(...v)));
+    const m = new THREE.Matrix4().makeBasis(...basis.map((v) => new THREE.Vector3(...v))),
+      handedness = Math.sign(m.determinant());
     m.setPosition(...origin);
     object.applyMatrix4(m);
     if (!isPrintedPanel(p, q))
@@ -221,7 +222,9 @@ export function createModel(
         for (const axis of ["X", "Y", "Z"])
           if (cutout["modelRotation" + axis])
             board["rotate" + axis]((cutout["modelRotation" + axis] * Math.PI) / 180);
-        board.scale.z = side;
+        // Face the components into the case, and mirror the board back across its
+        // own X axis wherever the panel frame or the prepared geometry is mirrored.
+        board.scale.set(side * handedness * (source.userData.handedness ?? 1), 1, side);
         object.add(board);
       }
     group.add(object);

@@ -73,5 +73,7 @@ export function prepareBoardGeometry(geometry, model) {
   }
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
+  // The "xz" mapping is a plain rotation; the "xy" mapping flips Y and so mirrors the board.
+  geometry.userData.handedness = model.plane === "xz" ? 1 : -1;
   return geometry;
 }
