@@ -14,8 +14,10 @@ import SettingsPanel,{workflowSteps} from '${root}SettingsPanel.jsx';
 import FreeformHandles from '${root}FreeformHandles.jsx';
 import {pathShape,cornerNode} from '${root}freeform.js';
 import CutoutDimensions from '${root}CutoutDimensions.jsx';
-import CustomCutoutEditor from '${root}CustomCutoutEditor.jsx';
-import {PanelCutoutWorkspace} from '${root}CutoutEditor.jsx';
+import PanelEditor from '${root}PanelEditor.jsx';
+import CutoutEditor,{PanelCutoutWorkspace} from '${root}CutoutEditor.jsx';
+import FeatureInspector from '${root}FeatureInspector.jsx';
+import {holderDefinition} from '${root}mcuHolder.js';
 import {catalog,outlets,extras} from '${root}cutouts.js';
 import ProjectControls from '${root}ProjectControls.jsx';
 import MaterialExport from '${root}MaterialExport.jsx';
@@ -34,15 +36,33 @@ assert(html.includes('aria-current="step"'));assert(!html.includes('undefined'))
 if(tab==='dimensions')assert(html.includes(lang==='de'?'Außenbreite':'Overall width'));
 if(tab==='method')assert(html.includes(lang==='de'?'Fertigungsverfahren':'Fabrication method'));
 }
-for(const initial of [undefined,{name:'Opening',customShapes},{name:'Path',customShapes:[freeform]}]){const html=renderToStaticMarkup(<CustomCutoutEditor initial={initial} onSave={noop} onCancel={noop}/>);assert(html.includes('viewBox='));assert(html.includes('<dialog'));assert(html.includes('custom-cutout-preview'));assert(html.includes('custom-cutout-inspector'));assert(html.includes('draggable="true"'));assert(!html.includes('NaN'));if(initial?.name==='Opening')assert(html.includes('12.34'));if(initial?.name==='Path')assert(html.includes(lang==='de'?'Punkte bearbeiten':'Edit points'));}
+// Draw mode: shape tools, preview and one action bar.
+const front=panels(defaults).find(q=>q.id==='front');
+for(const initial of [undefined,{id:'c1',name:'Opening',x:50,y:25,rotation:0,customShapes},{id:'c2',name:'Path',x:50,y:25,rotation:0,customShapes:[freeform]}]){
+ const html=renderToStaticMarkup(<PanelEditor drawing p={defaults} panel={front} initial={initial} onSave={noop} onCancel={noop}/>);
+ for(const part of ['viewBox=','custom-cutout-preview','custom-cutout-inspector','shape-toolbar','draw-banner','draggable="true"','panel-backdrop'])assert(html.includes(part),part);
+ assert(!html.includes('NaN'));assert(!html.includes('component-library'));
+ if(initial?.name==='Opening')assert(html.includes('12.34'));
+ if(initial?.name==='Path')assert(html.includes(lang==='de'?'Punkte bearbeiten':'Edit points'));
+}
+const presets=[...catalog.patterns,...outlets,...extras];
 for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{fullPrint:true,mixedWalls:true}]){
  const p={...defaults,...flags};
+ // Place mode: library, tabs for every panel, no drawing tools.
  const workspace=renderToStaticMarkup(<PanelCutoutWorkspace p={p} setP={noop}/>);
- assert(workspace.includes('panel-backdrop'));assert(workspace.includes('shape-toolbar'));assert(workspace.includes('plate-dimensions'));assert(!workspace.includes('Create custom cutout'));assert(!workspace.includes('Eigenen Ausschnitt erstellen'));
- for(const preset of [...catalog.patterns,...outlets,...extras])assert(workspace.includes('value="'+preset.id+'"'));
- for(const panel of panels(p))assert(workspace.includes('value="'+panel.id+'"'));
- const embedded=renderToStaticMarkup(<CustomCutoutEditor embedded p={p} panel={panels(p)[0]} onSave={noop} onCancel={noop}/>);
- assert(embedded.includes('panel-backdrop'));assert(!embedded.includes('<dialog'));
+ for(const part of ['panel-backdrop','plate-dimensions','component-library','feature-inspector'])assert(workspace.includes(part),part);
+ assert(!workspace.includes('shape-toolbar'));assert(!workspace.includes('draw-banner'));
+ for(const preset of [...presets,holderDefinition])assert(workspace.includes('data-preset="'+preset.id+'"'),preset.id);
+ for(const panel of panels(p))assert(workspace.includes('data-panel="'+panel.id+'"'),panel.id);
+ // Every component type renders its settings without broken values.
+ const cutouts=presets.map((d,i)=>({id:'f'+i,type:d.id,panel:'front',x:20,y:20,rotation:0,...(d.paths?{}:{width:d.width,height:d.height,clearance:0.3,...(d.count?{count:d.count,spacing:d.spacing}:{}),...(d.engrave?{text:'Hi'}:{})})}));
+ const withItems={...p,cutouts},q=panels(withItems).find(x=>x.id==='front');
+ const list=renderToStaticMarkup(<PanelCutoutWorkspace p={withItems} setP={noop}/>);
+ assert(list.includes('placed-cutout-list'));assert(!list.includes('NaN'));
+ for(const c of cutouts){const html=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={[c]} warnings={[]} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} onEditShapes={noop}/>);assert(!html.includes('NaN'),c.type);assert(!html.includes('undefined'),c.type);}
+ const many=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={cutouts.slice(0,2)} warnings={['Chamfer is too large.']} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} onEditShapes={noop}/>);
+ assert(many.includes('placement-warnings'));
+ const step=renderToStaticMarkup(<CutoutEditor p={withItems} setP={noop}/>);assert(step.includes('panel-summary'));assert(!step.includes('NaN'));
 }
 const handles=renderToStaticMarkup(<svg><FreeformHandles shape={freeform} index={0} size={1} onStart={noop}/></svg>);assert(handles.includes('freeform-handles'));assert(!handles.includes('NaN'));
 const pair=[...customShapes,{...customShapes[0],id:'second',x:30,y:20}];

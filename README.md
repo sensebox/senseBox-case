@@ -44,7 +44,8 @@ App shell and UI:
 - `src/ExportPanel.jsx`, `src/PrintedExport.jsx`, `src/MaterialExport.jsx`, `src/BundleExport.jsx`: downloads for step 6.
 - `src/ProjectControls.jsx`: project name, versions, project library and the project menu.
 - `src/NumberField.jsx` (`NumberField`, `MeasureField`), `src/InsertOptions.jsx`, `src/DownloadCard.jsx`: shared controls.
-- `src/CutoutEditor.jsx`, `src/CustomCutoutEditor.jsx`, `src/DividerLayout.jsx`, `src/LevelEditor.jsx`, `src/BaseplateEditor.jsx`: editors.
+- `src/CutoutEditor.jsx` (Components step and editor dialog), `src/ComponentLibrary.jsx`, `src/PanelEditor.jsx` (panel canvas and custom-cutout drawing), `src/FeatureInspector.jsx`: component placement.
+- `src/DividerLayout.jsx`, `src/LevelEditor.jsx`, `src/BaseplateEditor.jsx`: interior and baseplate editors.
 
 State and services:
 
@@ -277,7 +278,7 @@ sliding direction; the rail bottoms sit directly on the baseplate.
 
 Printed bases include the rails as part of the base STL (or fused case body).
 On laser-cut bases, the rails appear as separate printed parts, with an STL
-download in the editor and export section. Attach these rails to the plate;
+download in the export section. Attach these rails to the plate;
 the supplied reference does not include fixing holes. No holder outlines or
 holes are added to the laser SVG. Placement is saved in projects and versions.
 
@@ -558,17 +559,40 @@ print. These are printer-adjusted thread profiles, not a certified ISO tolerance
 class or a substitute for metal inserts where strength or repeated assembly
 matters. Physical fit and fastening strength have not been tested.
 
+### Component editor
+
+The **Components** step lists every panel with the number of placed components;
+choose a panel or **Open component editor** to start. The editor has three columns:
+
+- **Library** (left): boards and sensors, holders, cable openings, ventilation and
+  mounting, engravings, plus **Draw custom cutout** and **Import SVG cutout**.
+  Click an item to place it at the panel centre (stepping aside from anything
+  already there) or drag it onto the panel.
+- **Panel** (centre): tabs above switch between base, lid, walls, dividers and
+  levels, each showing its component count. Drag components to move them;
+  numbered markers match the list on the right.
+- **Inspector** (right): with nothing selected, the panel's components and its
+  placement warnings; with one component selected, its position and settings plus
+  **Duplicate** and **Remove**; with several selected, alignment.
+
+Keyboard: arrow keys nudge selected components by 1 mm (Shift 10 mm, Alt 0.1 mm),
+Delete removes them, Ctrl/Cmd+D duplicates, Ctrl/Cmd+A selects all, and Escape
+clears the selection before closing the editor. Changes are saved immediately;
+**Done** closes the editor.
+
 ### Custom cutout generator
 
-In the cutout editor, choose **Create custom cutout**. Add rectangles, squares, circles, ellipses or triangles, then enter dimensions, centre coordinates and rotation. Measurements are in millimetres, with 0.01 mm input steps; shape centres share an origin with X right and Y down. Shapes can also be dragged, duplicated and removed. The preview shows the overall dimensions.
+In the component editor, choose **Draw custom cutout**. The editor switches to
+drawing mode: the library is replaced by shape tools, the other panels are locked,
+and a bar above the canvas offers **Cancel** and **Add cutout to panel**. Add rectangles, squares, circles, ellipses or triangles, then enter dimensions, centre coordinates and rotation. Measurements are in millimetres, with 0.01 mm input steps; shape centres share an origin with X right and Y down. Shapes can also be dragged, duplicated and removed. The preview shows the overall dimensions.
 
 Overlapping shapes merge into a single opening when you choose **Add cutout to panel**. Separate shapes remain separate openings in the same cutout. Curves use polygon approximations with at most 0.005 mm chord deviation; enclosed islands are rejected. Up to 50 shapes are supported, subject to the existing outline complexity limits.
 
 Position the finished cutout using its overall centre in the panel editor. **Edit custom shapes** reopens the original measurements, including after saving and reopening a project. Generated outlines use the existing preview, collision checks, kerf compensation, SVG and printed export pipelines.
 
-The generator opens in a large modal with a stable editing canvas and a separate **Complete cutout** silhouette preview. Click a shape in the toolbar or drag it onto the canvas. Select and drag existing shapes; use the corner handle to resize about the centre and the round handle to rotate. Exact numeric measurements remain available in the inspector.
+The inspector shows a **Complete cutout** silhouette preview. Click a shape in the shape tools or drag it onto the canvas. Select and drag existing shapes; use the corner handle to resize about the centre and the round handle to rotate. Exact numeric measurements remain available in the inspector.
 
-Shift-click shapes or list entries for multiple selection. Selected shapes move together and can be aligned by their centres. The editor also includes undo/redo, duplicate/delete, zoom, pan, fit-to-cutout and optional 1 mm snapping (rotation snaps to 15°). Keyboard shortcuts: Ctrl/Cmd+A selects all, Ctrl/Cmd+D duplicates, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes; Delete removes selected shapes. Arrow keys move by 1 mm, Shift+Arrow by 10 mm, and Alt+Arrow by 0.1 mm. Cancel or Escape closes the draft without applying it.
+Shift-click shapes or list entries for multiple selection. Selected shapes move together and can be aligned by their centres. The editor also includes undo/redo, duplicate/delete, zoom, pan, fit-to-cutout and optional 1 mm snapping (rotation snaps to 15°). Keyboard shortcuts: Ctrl/Cmd+A selects all, Ctrl/Cmd+D duplicates, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes; Delete removes selected shapes. Arrow keys move by 1 mm, Shift+Arrow by 10 mm, and Alt+Arrow by 0.1 mm. Cancel or Escape leaves drawing mode without applying the draft and asks first if shapes were changed.
 
 Selection measurements appear directly on the cutout grid: one selected shape shows its width and height along its rotated axes. Two selected shapes show horizontal and vertical centre spacing. Switch **Measure spacing** to **Bounding edges** to see gaps or overlaps of their projections onto the grid axes. These are axis measurements, not the shortest distance between curved outlines. Rulers update as shapes move or resize and are editing guides only; they do not export.
 
