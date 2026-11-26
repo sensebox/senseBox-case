@@ -1,3 +1,4 @@
+import { withManifolds } from "./manifoldScope.js";
 import { localNodes, samplePath, primitiveNodes, pathBounds } from "./freeform.js";
 import { validateSVGContours } from "./svgImport.js";
 
@@ -112,16 +113,12 @@ export function shapeBounds(rings) {
   return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
 }
 export function generateCustomCutout(shapes, wasm) {
-  const customShapes = validateCustomShapes(shapes),
-    owned = [];
-  try {
-    const sections = customShapes.map((s) => {
-      const section = new wasm.CrossSection([shapePoints(s)], "NonZero");
-      owned.push(section);
-      return section;
-    });
-    const union = wasm.CrossSection.union(sections);
-    owned.push(union);
+  const customShapes = validateCustomShapes(shapes);
+  return withManifolds((keep) => {
+    const sections = customShapes.map((s) =>
+      keep(new wasm.CrossSection([shapePoints(s)], "NonZero")),
+    );
+    const union = keep(wasm.CrossSection.union(sections));
     const rings = union.toPolygons(),
       b = shapeBounds(rings);
     if (!rings.length || b.width < 0.1 || b.height < 0.1)
@@ -144,7 +141,5 @@ export function generateCustomCutout(shapes, wasm) {
       contours,
       customShapes,
     };
-  } finally {
-    owned.reverse().forEach((s) => s.delete());
-  }
+  });
 }

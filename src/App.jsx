@@ -1,0 +1,164 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, X } from "lucide-react";
+import { t, useLanguage } from "./i18n";
+import SettingsPanel from "./SettingsPanel";
+import ProjectControls from "./ProjectControls";
+import Viewer from "./Viewer";
+import ExportPanel from "./ExportPanel";
+import { defaults, panels, validate } from "./geometry";
+import { loadReferenceCorner, readTriangles } from "./stl";
+import { needsPrintedGeometry } from "./fabrication";
+import { useProjectLibrary } from "./useProjectLibrary";
+import { usePrintedGeometry } from "./usePrintedGeometry";
+
+const NOTICE_MS = 5000;
+
+export default function App() {
+  const [language, setLanguage] = useLanguage();
+  const [tab, setTab] = useState("method"),
+    [view, setView] = useState("assembly"),
+    [dimensionMode, setDimensionMode] = useState("outer"),
+    // On narrow screens only one pane is visible at a time.
+    [pane, setPane] = useState("settings"),
+    [notice, setNotice] = useState(""),
+    [mesh, setMesh] = useState([]);
+
+  const project = useProjectLibrary({
+    notify: setNotice,
+    onSwitch: () => {
+      setTab("method");
+      setView("assembly");
+      setPane("settings");
+    },
+  });
+  const p = project.design,
+    setP = project.setDesign;
+  const parts = useMemo(() => panels(p), [p]);
+  const errors = useMemo(() => validate(p), [p]);
+  const geometry = usePrintedGeometry(p, needsPrintedGeometry(p) && !errors.length);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    loadReferenceCorner()
+      .then((bytes) => setMesh(readTriangles(bytes)))
+      .catch(() => setNotice("Could not load the reference corner. Reload to try again."));
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function goToStep(step) {
+    setTab(step);
+    if (step === "export") {
+      setView("assembly");
+      setPane("preview");
+    }
+  }
+
+  const reviewing = tab === "export";
+  return (
+    <>
+      <header className="app-header">
+        <a
+          className="brand"
+          href="https://sensebox.de"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t("senseBox website")}
+        >
+          <img src="/brand/sensebox-logo.svg" alt="senseBox" />
+          <span className="product-name">{t(":case")}</span>
+        </a>
+        <ProjectControls
+          name={project.name}
+          setName={project.setName}
+          p={p}
+          material={project.material}
+          storageError={project.storageError}
+          projects={project.projects}
+          activeId={project.projectId}
+          onSaveVersion={project.saveVersion}
+          onNew={() => project.newProject()}
+          onOpen={(opened) => project.openProject(opened)}
+          onSelect={project.selectProject}
+          onDelete={project.removeProject}
+          onRestore={project.restoreVersion}
+          onReset={() => {
+            setP(defaults);
+            setNotice("Default dimensions restored.");
+          }}
+        />
+        <label className="language-picker">
+          <span className="visually-hidden">{t("Language")}</span>
+          <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </label>
+      </header>
+      <main className={`app-main pane-${pane}` + (reviewing ? " is-review" : "")}>
+        <SettingsPanel
+          p={p}
+          setP={setP}
+          tab={tab}
+          setTab={goToStep}
+          setView={setView}
+          projectRevision={project.revision}
+          dimensionMode={dimensionMode}
+          setDimensionMode={setDimensionMode}
+          errors={errors}
+          onShowPreview={() => setPane("preview")}
+        />
+        <section className="workspace">
+          <Viewer
+            key={project.revision}
+            p={p}
+            parts={parts}
+            mesh={mesh}
+            printed={geometry.printed}
+            busy={geometry.busy}
+            errors={errors}
+            view={view}
+            setView={setView}
+            dimensionMode={dimensionMode}
+            onShowSettings={() => setPane("settings")}
+          />
+          {reviewing && (
+            <ExportPanel
+              p={p}
+              name={project.name}
+              material={project.material}
+              setMaterial={project.setMaterial}
+              parts={parts}
+              errors={errors}
+              printed={geometry.printed}
+              printError={geometry.error}
+              busy={geometry.busy}
+              notify={setNotice}
+            />
+          )}
+        </section>
+      </main>
+      {notice && (
+        <div className="notice" role="status">
+          <Check size={16} />
+          {t(notice)}
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setNotice("")}
+            aria-label={t("Dismiss")}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

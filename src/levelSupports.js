@@ -1,5 +1,7 @@
+import { withManifolds } from "./manifoldScope.js";
+import { readVertex, triangleCount } from "./stl.js";
 import { printedThread, threadCutter } from "./threads.js";
-import { inserts, selectedInsert } from "./inserts.js";
+import { inserts, pocketDiameter, selectedInsert } from "./inserts.js";
 export const levelsAvailable = (p) => !p.laserOnly && !p.fullPrint;
 export const activeLevels = (p) => (levelsAvailable(p) ? p.levels || [] : []);
 import { cornerDimensions, transformCornerVertex } from "./corner.js";
@@ -21,7 +23,7 @@ export function supportDimensions(p) {
         p.threadTolerance ?? 0.15,
       );
   const depth = insert ? insert.length + 1 : 2,
-    radius = insert ? (insert.printed ? insert.d1 : insert.d3) / 2 : 1.25,
+    radius = insert ? pocketDiameter(insert) / 2 : 1.25,
     wall = insert ? insert.wall : 1.25,
     hole = Math.max(cd.footprint + 2.5, root + radius + wall + 1),
     edge = Math.max(cd.footprint + 5, hole + radius + wall),
@@ -117,17 +119,10 @@ export function createLevelCorner(p, wasm, bytes) {
     view = new DataView(bytes),
     verts = [],
     indices = [],
-    map = new Map(),
-    owned = [],
-    keep = (o) => (owned.push(o), o);
-  for (let i = 0; i < view.getUint32(80, true); i++)
+    map = new Map();
+  for (let i = 0; i < triangleCount(view); i++)
     for (let j = 0; j < 3; j++) {
-      const v = transformCornerVertex(
-          p,
-          Array.from({ length: 3 }, (_, k) =>
-            view.getFloat32(84 + i * 50 + 12 + j * 12 + k * 4, true),
-          ),
-        ),
+      const v = transformCornerVertex(p, readVertex(view, i, j)),
         key = v.map((x) => x.toFixed(5)).join(",");
       if (!map.has(key)) {
         map.set(key, verts.length / 3);
@@ -135,7 +130,7 @@ export function createLevelCorner(p, wasm, bytes) {
       }
       indices.push(map.get(key));
     }
-  try {
+  return withManifolds((keep) => {
     const original = keep(
       new Manifold(
         new Mesh({
@@ -182,9 +177,7 @@ export function createLevelCorner(p, wasm, bytes) {
       solid,
       activeLevels(p).length ? "Corner with 45° level ledges" : "Corner with printed threads",
     );
-  } finally {
-    owned.reverse().forEach((o) => o.delete());
-  }
+  });
 }
 
 export function cornerPrintOrientation(data) {

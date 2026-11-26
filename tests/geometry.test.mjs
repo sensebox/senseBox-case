@@ -159,6 +159,7 @@ test("STL and 3D corner use identical thickness transforms", async () => {
   const file = fs.readFileSync(new URL("../public/reference/corner.stl", import.meta.url));
   const original = global.fetch;
   global.fetch = async () => ({
+    ok: true,
     arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
   });
   try {

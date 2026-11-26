@@ -59,6 +59,7 @@ test("insert STL vertices and assembled 3D corner use identical geometry", async
   );
   const original = global.fetch;
   global.fetch = async () => ({
+    ok: true,
     arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
   });
   try {

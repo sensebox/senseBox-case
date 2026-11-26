@@ -1,3 +1,4 @@
+import { placePoint, rectPoints } from "./polygons.js";
 import mesh from "./mcu-holder-mesh.json" with { type: "json" };
 
 // Exact reference STL vertices, centred in XY with the rail bottoms at Z = 0.
@@ -17,15 +18,7 @@ export const holderMesh = () => ({
   indices: new Uint32Array(mesh.indices),
 });
 export function holderFootprint(c) {
-  const a = (c.rotation * Math.PI) / 180,
-    cos = Math.cos(a),
-    sin = Math.sin(a);
-  return [
-    [-38, -41.75],
-    [38, -41.75],
-    [38, 41.75],
-    [-38, 41.75],
-  ].map(([x, y]) => [c.x + x * cos - y * sin, c.y + x * sin + y * cos]);
+  return rectPoints({ x: -38, y: -41.75, w: 76, h: 83.5 }).map((v) => placePoint(v, c, c.rotation));
 }
 export function placedHolders(p, wasm, z, keep) {
   if (!holders(p).length) return [];

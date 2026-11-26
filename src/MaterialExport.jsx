@@ -2,7 +2,7 @@ import { t } from "./i18n";
 import NumberField from "./NumberField";
 import React, { useMemo } from "react";
 import { Download } from "lucide-react";
-import { download } from "./geometry";
+import { download } from "./download";
 import { materialLayout, sheetMarkup, sheetSizes, sheetSVG } from "./material";
 
 const area = (value) => (value / 1e6).toFixed(4);

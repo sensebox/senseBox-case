@@ -3,7 +3,7 @@ import { alignShapes } from "./cutoutEditing";
 import { Copy, Trash2 } from "lucide-react";
 import CustomCutoutEditor from "./CustomCutoutEditor";
 import { holderDefinition, isHolder, holderMesh } from "./mcuHolder";
-import { download } from "./geometry";
+import { download } from "./download";
 import { printedSTL } from "./printedCase";
 import { isPrintedPanel } from "./thickness";
 import { fitLevelMounts } from "./levelMountFit";

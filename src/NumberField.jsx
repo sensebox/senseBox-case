@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import React, { useState } from "react";
 
 // Keep the editable string separate from the numeric model so intermediate
@@ -34,5 +35,18 @@ export default function NumberField({ value, onValueChange, min, max, ...props }
         }
       }}
     />
+  );
+}
+
+/** Labelled number input with a unit suffix, the standard settings row. */
+export function MeasureField({ label, unit = "mm", className = "field", ...props }) {
+  return (
+    <label className={className}>
+      <span>{t(label)}</span>
+      <div>
+        <NumberField {...props} />
+        <span>{t(unit)}</span>
+      </div>
+    </label>
   );
 }

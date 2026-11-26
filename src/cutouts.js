@@ -1,3 +1,4 @@
+import { circlePoints, rectPoints } from "./polygons.js";
 import { holderDefinition, isHolder, holderFootprint } from "./mcuHolder.js";
 import { metricScrews } from "./threads.js";
 import { svgHoleCentres } from "./svgContours.js";
@@ -142,10 +143,7 @@ export function placedCuts(item, kerf = 0) {
     shapes = [item.height / 2, w - item.height / 2].map((cx) => {
       const cy = h / 2,
         r = (item.height - kerf) / 2;
-      const points = Array.from({ length: 64 }, (_, i) => [
-        cx + r * Math.cos((i * Math.PI) / 32),
-        cy + r * Math.sin((i * Math.PI) / 32),
-      ]);
+      const points = circlePoints(cx, cy, r);
       return {
         d: `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`,
         points,
@@ -178,10 +176,7 @@ export function placedCuts(item, kerf = 0) {
     const r = Math.max(0.01, (screw.diameter + 0.3 - kerf) / 2);
     shapes = centres.map(([cx, cy]) => ({
       d: `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`,
-      points: Array.from({ length: 64 }, (_, i) => [
-        cx + r * Math.cos((i * Math.PI) / 32),
-        cy + r * Math.sin((i * Math.PI) / 32),
-      ]),
+      points: circlePoints(cx, cy, r),
       inner: "",
     }));
   }
@@ -317,27 +312,12 @@ export function validateCutouts(q, p, cd) {
       )
     )
       errors.push("MCU-S2 holder needs 1 mm clearance from the baseplate edge.");
-    const rect = (r) => [
-      [r.x, r.y],
-      [r.x + r.w, r.y],
-      [r.x + r.w, r.y + r.h],
-      [r.x, r.y + r.h],
-    ];
     for (const obstacle of assemblyObstacles(q, p, cd))
-      if (nearPolygons(footprint, rect(obstacle), 1))
+      if (nearPolygons(footprint, rectPoints(obstacle), 1))
         errors.push(`MCU-S2 holder needs 1 mm clearance from the ${obstacle.label}.`);
     if (
       (q.customCuts || []).some((c) => nearPolygons(footprint, c.points, 1)) ||
-      q.holes.some((c) =>
-        nearPolygons(
-          footprint,
-          Array.from({ length: 32 }, (_, i) => [
-            c.x + c.r * Math.cos((i * Math.PI) / 16),
-            c.y + c.r * Math.sin((i * Math.PI) / 16),
-          ]),
-          1,
-        ),
-      )
+      q.holes.some((c) => nearPolygons(footprint, circlePoints(c.x, c.y, c.r, 32), 1))
     )
       errors.push("MCU-S2 holder overlaps a baseplate hole or cutout.");
     if (mounts.slice(0, index).some((c) => nearPolygons(footprint, holderFootprint(c), 1)))
@@ -359,21 +339,7 @@ export function validateCutouts(q, p, cd) {
       errors.push("SKÅDIS screw hole diameter must be between 3 and 4.8 mm.");
   }
   const cuts = q.customCuts || [];
-  const rect = (r) => [
-    [r.x, r.y],
-    [r.x + r.w, r.y],
-    [r.x + r.w, r.y + r.h],
-    [r.x, r.y + r.h],
-  ];
-  const existing = [
-    ...q.holes.map((c) =>
-      Array.from({ length: 64 }, (_, i) => [
-        c.x + c.r * Math.cos((i * Math.PI) / 32),
-        c.y + c.r * Math.sin((i * Math.PI) / 32),
-      ]),
-    ),
-    ...q.rects.map(rect),
-  ];
+  const existing = [...q.holes.map((c) => circlePoints(c.x, c.y, c.r)), ...q.rects.map(rectPoints)];
   for (let i = 0; i < cuts.length; i++) {
     const cut = cuts[i];
     if (
@@ -391,7 +357,7 @@ export function validateCutouts(q, p, cd) {
     if (cuts.slice(0, i).some((other) => nearPolygons(cut.points, other.points)))
       errors.push(`${q.name}: added cutouts overlap or are too close together.`);
     for (const obstacle of assemblyObstacles(q, p, cd))
-      if (nearPolygons(cut.points, rect(obstacle), 1))
+      if (nearPolygons(cut.points, rectPoints(obstacle), 1))
         errors.push(
           `${q.name}: ${cut.label} needs 1 mm clearance from the assembled ${obstacle.label}.`,
         );

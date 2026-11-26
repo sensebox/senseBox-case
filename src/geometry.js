@@ -1,3 +1,5 @@
+import { circlePoints, rectPoints } from "./polygons.js";
+import { loadReferenceCorner, readVertex, triangleCount, vertexOffset } from "./stl.js";
 import { holders, holderFootprint } from "./mcuHolder.js";
 import { metricScrews } from "./threads.js";
 import { levelPanels, validateLevels } from "./levels.js";
@@ -420,18 +422,7 @@ export function validate(p) {
         y = segment.axis === "x" ? segment.start : segment.at - p.divThickness / 2;
       const w = segment.axis === "x" ? p.divThickness : segment.end - segment.start,
         h = segment.axis === "x" ? segment.end - segment.start : p.divThickness;
-      if (
-        nearPolygons(
-          holderFootprint(holder),
-          [
-            [x, y],
-            [x + w, y],
-            [x + w, y + h],
-            [x, y + h],
-          ],
-          1,
-        )
-      )
+      if (nearPolygons(holderFootprint(holder), rectPoints({ x, y, w, h }), 1))
         e.push("Move the MCU-S2 holder or divider to leave 1 mm clearance.");
     }
 
@@ -518,10 +509,7 @@ export function validate(p) {
     const footprints = bosses.map((b) => ({
       owner: b.owner,
       label: "Insert boss",
-      points: Array.from({ length: 64 }, (_, i) => [
-        b.x + (b.radius + b.flare) * Math.cos((i * Math.PI) / 32),
-        b.y + (b.radius + b.flare) * Math.sin((i * Math.PI) / 32),
-      ]),
+      points: circlePoints(b.x, b.y, b.radius + b.flare),
     }));
     const replaced = new Set(bosses.map((b) => b.owner));
     e.push(
@@ -578,12 +566,7 @@ export function validate(p) {
             rects: [],
             customCuts: rects.map((r) => ({
               label: "Divider connection slot",
-              points: [
-                [r.x, r.y],
-                [r.x + r.w, r.y],
-                [r.x + r.w, r.y + r.h],
-                [r.x, r.y + r.h],
-              ],
+              points: rectPoints(r),
             })),
           },
           p,
@@ -622,35 +605,20 @@ export function validate(p) {
   return [...new Set(e)];
 }
 export async function cornerSTL(p) {
-  let bytes = await (await fetch("/reference/corner.stl")).arrayBuffer();
-  let view = new DataView(bytes);
-  let count = view.getUint32(80, true);
-  for (let i = 0; i < count; i++) {
-    let start = 84 + i * 50,
-      vs = [];
-    for (let j = 0; j < 3; j++) {
-      let at = start + 12 + j * 12;
-      let [x, y, z] = transformCornerVertex(p, [
-        view.getFloat32(at, true),
-        view.getFloat32(at + 4, true),
-        view.getFloat32(at + 8, true),
-      ]);
-      vs.push([x, y, z]);
-      [x, y, z].forEach((v, k) => view.setFloat32(at + k * 4, v, true));
-    }
-    let a = vs[1].map((v, k) => v - vs[0][k]),
+  const bytes = await loadReferenceCorner(),
+    view = new DataView(bytes);
+  for (let i = 0; i < triangleCount(view); i++) {
+    const vs = [0, 1, 2].map((j) => {
+      const v = transformCornerVertex(p, readVertex(view, i, j)),
+        at = vertexOffset(i, j);
+      v.forEach((value, k) => view.setFloat32(at + k * 4, value, true));
+      return v;
+    });
+    const a = vs[1].map((v, k) => v - vs[0][k]),
       b = vs[2].map((v, k) => v - vs[0][k]),
       n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
       l = Math.hypot(...n);
-    n.forEach((v, k) => view.setFloat32(start + k * 4, v / l, true));
+    n.forEach((v, k) => view.setFloat32(vertexOffset(i, 0) - 12 + k * 4, v / l, true));
   }
   return bytes;
-}
-export function download(data, name, type) {
-  let url = URL.createObjectURL(new Blob([data], { type }));
-  let a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,7 +1,8 @@
+import { placePoint } from "./polygons.js";
 import { isPrintedPanel } from "./thickness.js";
 import { printedThread } from "./threads.js";
 import { svgHoleCentres } from "./svgContours.js";
-import { inserts } from "./inserts.js";
+import { inserts, pocketDiameter } from "./inserts.js";
 import { definition, cutoutSize } from "./cutouts.js";
 export const supportsBosses = (c) =>
   !!definition(c.type)?.paths || c.type === "wall-mount" || !!svgHoleCentres(c);
@@ -20,7 +21,7 @@ export function bossSettings(c) {
     height: c.bossHeight ?? insert.length + 2,
     flare: c.bossFlare ?? 2,
     depth: insert.length + 1,
-    radius: (insert.printed ? insert.d1 : insert.d3) / 2 + insert.wall,
+    radius: pocketDiameter(insert) / 2 + insert.wall,
   };
 }
 export function mountingBosses(p, q) {
@@ -31,8 +32,7 @@ export function mountingBosses(p, q) {
       const settings = bossSettings(c);
       if (!settings) return [];
       const d = definition(c.type),
-        size = cutoutSize(c),
-        a = (c.rotation * Math.PI) / 180;
+        size = cutoutSize(c);
       const centres =
         c.type === "custom-svg"
           ? svgHoleCentres(c)
@@ -42,11 +42,9 @@ export function mountingBosses(p, q) {
                 [-c.width / 2, 0],
                 [c.width / 2, 0],
               ];
-      return centres.map(([x, y]) => ({
-        ...settings,
-        owner: c.id,
-        x: c.x + x * Math.cos(a) - y * Math.sin(a),
-        y: c.y + x * Math.sin(a) + y * Math.cos(a),
-      }));
+      return centres.map((centre) => {
+        const [x, y] = placePoint(centre, c, c.rotation);
+        return { ...settings, owner: c.id, x, y };
+      });
     });
 }

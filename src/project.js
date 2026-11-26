@@ -1,3 +1,4 @@
+import { safeFilename } from "./download.js";
 import { printedThread, metricScrews } from "./threads.js";
 import { validateCustomShapes } from "./customCutout.js";
 import { validateSVGContours } from "./svgImport.js";
@@ -13,12 +14,7 @@ const fail = () => {
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const number = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 100000;
 export function projectFilename(name) {
-  return (
-    (name
-      .trim()
-      .replace(/[^\p{L}\p{N}._ -]/gu, "_")
-      .slice(0, 100) || "Untitled case") + ".sensebox.json"
-  );
+  return safeFilename(name, "Untitled case") + ".sensebox.json";
 }
 export function serializeProject(name, design, material) {
   return JSON.stringify(

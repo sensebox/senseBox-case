@@ -1,10 +1,15 @@
 import { t } from "./i18n";
 import { removableWalls } from "./mixedWalls";
 import React from "react";
-import { download, panels, svg } from "./geometry";
+import { Layers } from "lucide-react";
+import DownloadCard, { partName } from "./DownloadCard";
+import { panels, svg } from "./geometry";
+import { download, safeFilename } from "./download";
 import { printedSTL } from "./printedCase";
 export default function PrintedExport({ p, name, printed, error, busy }) {
-  const filename = (name.trim() || "case").replace(/[^\p{L}\p{N}._ -]/gu, "_");
+  const filename = safeFilename(name);
+  const laserLevels = panels(p).filter((q) => q.level && !q.printedLevel);
+  const stl = (data, id) => download(printedSTL(data), `${filename}-${id}.stl`, "model/stl");
   if (p.printedPanels)
     return (
       <section className="material-export">
@@ -28,48 +33,34 @@ export default function PrintedExport({ p, name, printed, error, busy }) {
         <div className="downloads">
           {printed?.panels ? (
             Object.entries(printed.panels).map(([id, data]) => (
-              <button
+              <DownloadCard
                 key={id}
+                title={partName(id, data.name)}
+                detail={t("STL · flat on the print bed")}
                 disabled={busy}
-                onClick={() =>
-                  download(printedSTL(data), filename + "-" + id + ".stl", "model/stl")
-                }
-              >
-                <div>
-                  <strong>
-                    {t("Download ")}
-                    {id.startsWith("level-") ? data.name : t(data.name)}
-                  </strong>
-                  <span>{t("STL · flat on the print bed")}</span>
-                </div>
-              </button>
+                onClick={() => stl(data, id)}
+              />
             ))
           ) : (
-            <button disabled>{t("Panel downloads available after generation")}</button>
+            <p className="hint">{t("Panel downloads available after generation")}</p>
           )}
         </div>
-        {panels(p).some((q) => q.level && !q.printedLevel) && (
+        {laserLevels.length > 0 && (
           <>
             <h3>{t("Laser-cut level plates")}</h3>
             <div className="downloads">
-              {panels(p)
-                .filter((q) => q.level && !q.printedLevel)
-                .map((q) => (
-                  <button
-                    key={q.id}
-                    disabled={!printed || busy || !!error}
-                    onClick={() =>
-                      download(svg(p, q.id), filename + "-" + q.id + ".svg", "image/svg+xml")
-                    }
-                  >
-                    <div>
-                      <strong>{q.name}</strong>
-                      <span>
-                        {t("SVG · laser-cut plate")} · {p.thickness} mm
-                      </span>
-                    </div>
-                  </button>
-                ))}
+              {laserLevels.map((q) => (
+                <DownloadCard
+                  key={q.id}
+                  icon={Layers}
+                  title={q.name}
+                  detail={`${t("SVG · laser-cut plate")} · ${p.thickness} mm`}
+                  disabled={!printed || busy || !!error}
+                  onClick={() =>
+                    download(svg(p, q.id), filename + "-" + q.id + ".svg", "image/svg+xml")
+                  }
+                />
+              ))}
             </div>
           </>
         )}
@@ -120,40 +111,28 @@ export default function PrintedExport({ p, name, printed, error, busy }) {
         </div>
       )}
       <div className="downloads">
-        <button
+        <DownloadCard
+          title={t("Download case body")}
+          detail={t("STL · one connected solid · base on Z = 0")}
           disabled={!printed || busy}
-          onClick={() => download(printedSTL(printed.body), filename + "-body.stl", "model/stl")}
-        >
-          <div>
-            <strong>{t("Download case body")}</strong>
-            <span>{t("STL · one connected solid · base on Z = 0")}</span>
-          </div>
-        </button>
+          onClick={() => stl(printed.body, "body")}
+        />
         {p.lid && (
-          <button
+          <DownloadCard
+            title={t("Download lid")}
+            detail={t("STL · separate part · flat on Z = 0")}
             disabled={!printed?.lid || busy}
-            onClick={() => download(printedSTL(printed.lid), filename + "-lid.stl", "model/stl")}
-          >
-            <div>
-              <strong>{t("Download lid")}</strong>
-              <span>{t("STL · separate part · flat on Z = 0")}</span>
-            </div>
-          </button>
+            onClick={() => stl(printed.lid, "lid")}
+          />
         )}
         {Object.entries(printed?.panels || {}).map(([id, data]) => (
-          <button
+          <DownloadCard
             key={id}
+            title={partName(id, data.name)}
+            detail={t("STL · slide-in panel · print flat")}
             disabled={busy}
-            onClick={() => download(printedSTL(data), filename + "-" + id + ".stl", "model/stl")}
-          >
-            <div>
-              <strong>
-                {t("Download ")}
-                {id.startsWith("level-") ? data.name : t(data.name)}
-              </strong>
-              <span>{t("STL · slide-in panel · print flat")}</span>
-            </div>
-          </button>
+            onClick={() => stl(data, id)}
+          />
         ))}
       </div>
     </section>

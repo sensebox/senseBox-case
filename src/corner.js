@@ -1,6 +1,6 @@
 import { removableWalls } from "./mixedWalls.js";
 import { wallThickness } from "./thickness.js";
-import { selectedInsert } from "./inserts.js";
+import { pocketDiameter, selectedInsert } from "./inserts.js";
 // Original profile: 3 mm slots from 1.75 to 4.75; 4 mm screw bores.
 export function cornerDimensions(p) {
   if (p.laserOnly)
@@ -21,8 +21,8 @@ export function cornerDimensions(p) {
   // Existing bores already fit the configured body. Only a larger receiving
   // bore may require growth; insert outside diameter and length never drive it.
   const baseScale = p.cornerSize / 11;
-  const radius = insert ? (insert.printed ? insert.d1 : insert.d3) / 2 + insert.wall : 0;
-  const needsFit = insert && (insert.printed ? insert.d1 : insert.d3) > 4 * baseScale;
+  const radius = insert ? pocketDiameter(insert) / 2 + insert.wall : 0;
+  const needsFit = insert && pocketDiameter(insert) > 4 * baseScale;
   const scale = Math.max(
       baseScale,
       needsFit ? Math.max((radius - slot / 2) / 2, (radius * Math.SQRT2 - slot) / 2) : 0,

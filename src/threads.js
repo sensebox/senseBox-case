@@ -1,3 +1,4 @@
+import { withManifolds } from "./manifoldScope.js";
 // ISO metric coarse pitches, Bossard metric ISO thread tables.
 export const metricScrews = [
   [2, 0.4],
@@ -68,9 +69,7 @@ export function threadCutter(wasm, spec, depth = spec.depth) {
   indices.push(end, end + 1, end + 2, end, end + 2, end + 3);
   for (let i = 0; i < indices.length; i += 3)
     [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
-  const owned = [],
-    keep = (o) => (owned.push(o), o);
-  try {
+  return withManifolds((keep) => {
     const helix = keep(
       new Manifold(
         new Mesh({
@@ -91,7 +90,5 @@ export function threadCutter(wasm, spec, depth = spec.depth) {
       throw new Error("Could not generate printed thread.");
     }
     return result;
-  } finally {
-    owned.reverse().forEach((o) => o.delete());
-  }
+  });
 }

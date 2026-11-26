@@ -1,3 +1,5 @@
+import { withManifolds } from "./manifoldScope.js";
+import { circlePoints, rectPoints } from "./polygons.js";
 import { supportsBosses } from "./mountingBosses.js";
 import { assemblyObstacles, definition } from "./cutouts.js";
 import { cornerDimensions } from "./corner.js";
@@ -6,27 +8,18 @@ import { cornerDimensions } from "./corner.js";
 export function levelGridCells(q, p, wasm, bosses) {
   if (!q.printedLevel || !q.grid || q.grid === "solid") return [];
   const { CrossSection } = wasm,
-    owned = [],
-    keep = (o) => (owned.push(o), o),
     size = q.cellSize ?? 10,
     rib = q.ribWidth ?? 2,
     frame = Math.max(3, rib);
-  const circle = (x, y, r) =>
-    Array.from({ length: 32 }, (_, i) => [
-      x + r * Math.cos((i * Math.PI) / 16),
-      y + r * Math.sin((i * Math.PI) / 16),
-    ]);
-  try {
+  const circle = (x, y, r) => circlePoints(x, y, r, 32);
+  return withManifolds((keep) => {
     let region = keep(keep(new CrossSection([q.outline])).offset(-frame));
     const protectedAreas = [
       ...q.holes.map((h) => circle(h.x, h.y, h.r + frame)),
       ...bosses.map((b) => circle(b.x, b.y, b.radius + b.flare + frame)),
-      ...assemblyObstacles(q, p, cornerDimensions(p)).map((r) => [
-        [r.x - frame, r.y - frame],
-        [r.x + r.w + frame, r.y - frame],
-        [r.x + r.w + frame, r.y + r.h + frame],
-        [r.x - frame, r.y + r.h + frame],
-      ]),
+      ...assemblyObstacles(q, p, cornerDimensions(p)).map((r) =>
+        rectPoints({ x: r.x - frame, y: r.y - frame, w: r.w + 2 * frame, h: r.h + 2 * frame }),
+      ),
     ];
     const protectedSections = protectedAreas.map((a) => keep(new CrossSection([a])));
     // Preserve actual mounting holes, not the surrounding component/cutout area.
@@ -74,7 +67,5 @@ export function levelGridCells(q, p, wasm, bosses) {
         cell.delete();
       }
     return cells;
-  } finally {
-    owned.reverse().forEach((o) => o.delete());
-  }
+  });
 }

@@ -1,8 +1,8 @@
 import { zipSync, strToU8 } from "fflate";
 import { validate, panels, cornerSTL } from "./geometry.js";
 import { printedSTL } from "./printedCase.js";
-import { cornerPrintOrientation, levelsAvailable } from "./levelSupports.js";
-import { selectedInsert } from "./inserts.js";
+import { cornerPrintOrientation } from "./levelSupports.js";
+import { needsGeneratedCorner } from "./fabrication.js";
 import { removableWalls } from "./mixedWalls.js";
 import { holders, holderMesh } from "./mcuHolder.js";
 import { serializeProject, projectFilename } from "./project.js";
@@ -29,8 +29,7 @@ export async function printBundle({ p, name, material, printed, loadCorner = cor
   );
   for (const q of plates) add(`printed/${q.id}.stl`, requireMesh(printed?.panels?.[q.id]));
   if (!p.fullPrint && !p.laserOnly) {
-    const generated = (levelsAvailable(p) && p.levels?.length) || selectedInsert(p)?.printed;
-    const corner = generated
+    const corner = needsGeneratedCorner(p)
       ? requireMesh(printed?.levelCorner && cornerPrintOrientation(printed.levelCorner))
       : await loadCorner(p);
     for (let i = 1; i <= 4; i++) add(`printed/corner-${i}.stl`, corner);

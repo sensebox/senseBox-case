@@ -1,9 +1,22 @@
 import { t, formatDate } from "./i18n";
 import React, { useId, useRef, useState } from "react";
-import { FilePlus, Save, Download, FolderOpen, Library, X } from "lucide-react";
-import { download } from "./geometry";
+import {
+  Download,
+  FilePlus,
+  FolderOpen,
+  Library,
+  MoreHorizontal,
+  RotateCcw,
+  Save,
+  X,
+} from "lucide-react";
+import { download } from "./download";
 import { parseProject, serializeProject, projectFilename } from "./project";
 import { latestProject, hasDraftChanges } from "./projectStorage";
+
+function downloadProject({ name, design, material }, filename = projectFilename(name)) {
+  download(serializeProject(name, design, material), filename, "application/json");
+}
 
 export default function ProjectControls({
   name,
@@ -12,6 +25,7 @@ export default function ProjectControls({
   material,
   onOpen,
   onNew,
+  onReset,
   storageError,
   projects,
   activeId,
@@ -20,10 +34,12 @@ export default function ProjectControls({
   onRestore,
   onSaveVersion,
 }) {
-  const libraryId = useId();
+  const libraryId = useId(),
+    menuId = useId();
   const input = useRef(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const hide = (id) => document.getElementById(id)?.hidePopover?.();
   async function open(event) {
     const file = event.target.files[0];
     event.target.value = "";
@@ -32,72 +48,64 @@ export default function ProjectControls({
     setBusy(true);
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("Project file is too large (maximum 2 MB).");
-      const project = parseProject(await file.text());
-      onOpen(project);
+      onOpen(parseProject(await file.text()));
     } catch (err) {
       setError(err.message || "Could not open this project.");
     } finally {
       setBusy(false);
     }
   }
+  const menuItems = [
+    [FilePlus, "New project", () => (setError(""), onNew?.())],
+    [FolderOpen, busy ? "Opening…" : "Open project", () => input.current.click()],
+    [Download, "Download project", () => downloadProject({ name, design: p, material })],
+    [
+      RotateCcw,
+      "Reset design",
+      () => window.confirm(t("Reset all settings of this design to the defaults?")) && onReset?.(),
+    ],
+  ];
   return (
     <section className="project-controls" aria-label={t("Project")}>
-      <label>
-        {t("Project name")}
+      <label className="project-name">
+        <span>{t("Project name")}</span>
         <input type="text" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <div className="project-toolbar-actions">
-        <button
-          type="button"
-          title={t("New project")}
-          aria-label={t("New project")}
-          onClick={() => {
-            setError("");
-            onNew();
-          }}
-        >
-          <FilePlus size={16} />
-          <span>{t("New project")}</span>
-        </button>
-        <button
-          type="button"
-          title={t("Save version")}
-          aria-label={t("Save version")}
-          onClick={onSaveVersion}
-        >
+        <button type="button" title={t("Save version")} onClick={onSaveVersion}>
           <Save size={16} />
           <span>{t("Save version")}</span>
         </button>
-        <button
-          type="button"
-          title={t("Download project")}
-          aria-label={t("Download project")}
-          onClick={() =>
-            download(serializeProject(name, p, material), projectFilename(name), "application/json")
-          }
-        >
-          <Download size={16} />
-          <span>{t("Download project")}</span>
-        </button>
-        <button
-          type="button"
-          title={t("Open project")}
-          aria-label={t(busy ? "Opening…" : "Open project")}
-          disabled={busy}
-          onClick={() => input.current.click()}
-        >
-          <FolderOpen size={16} />
-          <span>{t(busy ? "Opening…" : "Open project")}</span>
-        </button>
-        <button
-          type="button"
-          title={t("Projects")}
-          aria-label={t("Projects")}
-          popoverTarget={libraryId}
-        >
+        <button type="button" title={t("Projects")} popoverTarget={libraryId}>
           <Library size={16} />
           <span>{t("Projects")}</span>
         </button>
+        <button
+          type="button"
+          className="icon-button"
+          title={t("More project actions")}
+          aria-label={t("More project actions")}
+          popoverTarget={menuId}
+        >
+          <MoreHorizontal size={18} />
+        </button>
+      </div>
+      <div id={menuId} popover="auto" className="project-menu" role="menu">
+        {menuItems.map(([Icon, label, action]) => (
+          <button
+            key={label}
+            type="button"
+            role="menuitem"
+            disabled={busy && label === "Opening…"}
+            onClick={() => {
+              hide(menuId);
+              action();
+            }}
+          >
+            <Icon size={16} />
+            {t(label)}
+          </button>
+        ))}
       </div>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={open} />
       <div
@@ -114,6 +122,7 @@ export default function ProjectControls({
           </h2>
           <button
             type="button"
+            className="icon-button"
             popoverTarget={libraryId}
             popoverTargetAction="hide"
             aria-label={t("Dismiss")}
@@ -133,7 +142,7 @@ export default function ProjectControls({
             active={entry.id === activeId}
             onSelect={(entry) => {
               onSelect(entry);
-              document.getElementById(libraryId)?.hidePopover();
+              hide(libraryId);
             }}
             onDelete={onDelete}
             onRestore={onRestore}
@@ -141,16 +150,11 @@ export default function ProjectControls({
         ))}
         {!projects.length && <p>{t("No saved projects yet.")}</p>}
       </div>
-      {storageError && (
-        <p className="project-error" role="alert">
-          {t(storageError)}
+      {[storageError, error].filter(Boolean).map((message) => (
+        <p key={message} className="project-error" role="alert">
+          {t(message)}
         </p>
-      )}
-      {error && (
-        <p className="project-error" role="alert">
-          {t(error)}
-        </p>
-      )}
+      ))}
     </section>
   );
 }
@@ -172,7 +176,7 @@ function SavedProject({ entry, active, onSelect, onDelete, onRestore }) {
               ? `Latest saved version: ${latest.number} · ${formatDate(latest.savedAt)}`
               : "No saved versions yet",
           )}
-          {t(hasDraftChanges(entry) && " · Draft changes — use Save version to keep a checkpoint")}
+          {hasDraftChanges(entry) && t(" · Draft changes — use Save version to keep a checkpoint")}
         </small>
       </div>
       <div className="project-actions">
@@ -182,13 +186,7 @@ function SavedProject({ entry, active, onSelect, onDelete, onRestore }) {
         <button
           type="button"
           aria-label={t(`Download ${current.name}`)}
-          onClick={() =>
-            download(
-              serializeProject(current.name, current.design, current.material),
-              projectFilename(current.name),
-              "application/json",
-            )
-          }
+          onClick={() => downloadProject(current)}
         >
           {t("Download")}
         </button>
@@ -235,11 +233,7 @@ function SavedProject({ entry, active, onSelect, onDelete, onRestore }) {
                 {[...entry.versions].reverse().map((v) => (
                   <option key={v.number} value={v.number}>
                     {t("Version ")}
-                    {t(v.number)}
-                    {t(" · ")}
-                    {t(formatDate(v.savedAt))}
-                    {t(" · ")}
-                    {v.project.name}
+                    {v.number} · {formatDate(v.savedAt)} · {v.project.name}
                   </option>
                 ))}
               </select>
@@ -257,14 +251,9 @@ function SavedProject({ entry, active, onSelect, onDelete, onRestore }) {
             <button
               type="button"
               onClick={() =>
-                download(
-                  serializeProject(
-                    version.project.name,
-                    version.project.design,
-                    version.project.material,
-                  ),
+                downloadProject(
+                  version.project,
                   projectFilename(`${version.project.name} v${version.number}`),
-                  "application/json",
                 )
               }
             >

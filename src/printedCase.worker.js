@@ -1,3 +1,4 @@
+import { loadReferenceCorner } from "./stl.js";
 import { selectedInsert } from "./inserts.js";
 import { createLevelCorner, levelsAvailable } from "./levelSupports.js";
 import { createPrintedPanels } from "./printedPanels.js";
@@ -26,9 +27,7 @@ self.onmessage = async ({ data }) => {
       if (ids.length && !data.printedPanels)
         Object.assign(result, createPrintedPanels(data, wasm, ids));
       if (!data.fullPrint) {
-        const response = await fetch("/reference/corner.stl");
-        if (!response.ok) throw new Error("Could not load corner STL.");
-        result.levelCorner = createLevelCorner(data, wasm, await response.arrayBuffer());
+        result.levelCorner = createLevelCorner(data, wasm, await loadReferenceCorner());
       }
     }
     self.postMessage({ result });

@@ -16,6 +16,8 @@ export const inserts = [
   ["m8", "M8", 8, 10.1, 9.6, 12.7, 4.5],
   ["m10", "M10", 10, 12.6, 12, 12.7, 6],
 ].map(([id, name, thread, d1, d3, length, wall]) => ({ id, name, thread, d1, d3, length, wall }));
+/** Diameter that sets a pocket's wall: printed threads use the major diameter, inserts the bore. */
+export const pocketDiameter = (insert) => (insert.printed ? insert.d1 : insert.d3);
 export const selectedInsert = (p) =>
   inserts.find((insert) => insert.id === p.insert) ||
   printedThread(p.insert, p.cornerScrewLength ?? 10, p.thickness, p.threadTolerance ?? 0.15);

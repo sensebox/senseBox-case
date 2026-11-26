@@ -3,7 +3,7 @@ import { t } from "./i18n";
 import React, { useState } from "react";
 import { Download } from "lucide-react";
 import { printBundle } from "./printBundle";
-import { download } from "./geometry";
+import { download, safeFilename } from "./download";
 export default function BundleExport({ p, name, material, printed, disabled }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -12,14 +12,7 @@ export default function BundleExport({ p, name, material, printed, disabled }) {
     setError("");
     try {
       const archive = await printBundle({ p, name, material, printed });
-      download(
-        archive,
-        (name
-          .trim()
-          .replace(/[^\p{L}\p{N}._ -]/gu, "_")
-          .slice(0, 100) || "case") + "-print.zip",
-        "application/zip",
-      );
+      download(archive, safeFilename(name) + "-print.zip", "application/zip");
     } catch (e) {
       setError(e.message || "Could not create the ZIP file. Please try again.");
     } finally {
