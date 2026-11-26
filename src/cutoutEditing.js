@@ -46,6 +46,19 @@ export function alignShapes(shapes, ids, axis) {
     centre = precise(selected.reduce((sum, s) => sum + s[key], 0) / selected.length);
   return shapes.map((s) => (ids.includes(s.id) ? { ...s, [key]: centre } : s));
 }
+// Move the selection, as a group, so its centre sits on `centre` along the
+// given axis ("x", "y" or "both"); relative spacing is preserved.
+export function centerShapes(shapes, ids, centre, axis = "both") {
+  const selected = shapes.filter((s) => ids.includes(s.id));
+  if (!selected.length) return shapes;
+  const middle = (key) =>
+    (Math.min(...selected.map((s) => s[key])) + Math.max(...selected.map((s) => s[key]))) / 2;
+  const dx = axis === "y" ? 0 : centre.x - middle("x"),
+    dy = axis === "x" ? 0 : centre.y - middle("y");
+  return shapes.map((s) =>
+    ids.includes(s.id) ? { ...s, x: precise(s.x + dx), y: precise(s.y + dy) } : s,
+  );
+}
 
 // Single-shape measurements follow its local axes; pair measurements use the
 // canvas axes. Edge spacing refers to the shapes' projected bounding extents.

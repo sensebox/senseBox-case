@@ -5,6 +5,7 @@ import {
   moveShapes,
   resizeShape,
   alignShapes,
+  centerShapes,
   selectionDimensions,
   editSelectionDimension,
 } from "../src/cutoutEditing.js";
@@ -180,4 +181,20 @@ test("edge spacing edits invert measured gaps and overlaps on rotated shapes", (
   assert.throws(() => editSelectionDimension(contained, ["a", "b"], "x", 5, "edges"), /Overlap/);
   assert.throws(() => editSelectionDimension(contained, ["a", "b"], "x", -1), /zero/);
   assert.throws(() => editSelectionDimension(contained, ["a", "b"], "x", 10001), /limits/);
+});
+
+test("centering moves the selection as a group onto the panel centre", () => {
+  const shapes = [
+    rect({ id: "a", x: 10, y: 10 }),
+    rect({ id: "b", x: 30, y: 20 }),
+    rect({ id: "c", x: 5, y: 5 }),
+  ];
+  const both = centerShapes(shapes, ["a", "b"], { x: 50, y: 40 });
+  assert.deepEqual([both[0].x, both[0].y, both[1].x, both[1].y], [40, 35, 60, 45]);
+  assert.equal(both[2], shapes[2]);
+  const horizontal = centerShapes(shapes, ["a"], { x: 50, y: 40 }, "x");
+  assert.deepEqual([horizontal[0].x, horizontal[0].y], [50, 10]);
+  const vertical = centerShapes(shapes, ["a"], { x: 50, y: 40 }, "y");
+  assert.deepEqual([vertical[0].x, vertical[0].y], [10, 40]);
+  assert.equal(centerShapes(shapes, [], { x: 0, y: 0 }), shapes);
 });

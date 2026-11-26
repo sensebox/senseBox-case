@@ -2,8 +2,11 @@ import React from "react";
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
+  AlignHorizontalJustifyCenter,
+  AlignVerticalJustifyCenter,
   ChevronLeft,
   Copy,
+  Crosshair,
   Trash2,
 } from "lucide-react";
 import { t } from "./i18n";
@@ -50,6 +53,7 @@ export default function FeatureInspector({
   duplicate,
   remove,
   align,
+  center,
   onEditShapes,
 }) {
   const warningList = warnings.length > 0 && (
@@ -72,6 +76,7 @@ export default function FeatureInspector({
           title={`${selectedItems.length} ${t("components selected")}`}
           onBack={() => onSelect(null)}
         />
+        <CenterButtons center={center} group />
         <div className="inspector-actions">
           <button type="button" onClick={() => align("x")}>
             <AlignCenterHorizontal size={16} />
@@ -120,6 +125,7 @@ export default function FeatureInspector({
           q={q}
           active={selectedItems[0]}
           update={update}
+          center={center}
           onEditShapes={onEditShapes}
         />
       </div>
@@ -189,7 +195,40 @@ function InspectorHeader({ title, onBack, children }) {
   );
 }
 
-function FeatureSettings({ p, setP, q, active, update, onEditShapes }) {
+/** Centre the selection on the panel horizontally, vertically or both. */
+export function CenterButtons({ center, group = false }) {
+  if (!center) return null;
+  return (
+    <div className="center-buttons" role="group" aria-label={t("Centre on panel")}>
+      <button type="button" data-center="both" onClick={() => center("both")}>
+        <Crosshair size={16} />
+        {t(group ? "Centre group on panel" : "Centre on panel")}
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        data-center="x"
+        title={t("Centre horizontally")}
+        aria-label={t("Centre horizontally")}
+        onClick={() => center("x")}
+      >
+        <AlignHorizontalJustifyCenter size={16} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        data-center="y"
+        title={t("Centre vertically")}
+        aria-label={t("Centre vertically")}
+        onClick={() => center("y")}
+      >
+        <AlignVerticalJustifyCenter size={16} />
+      </button>
+    </div>
+  );
+}
+
+function FeatureSettings({ p, setP, q, active, update, center, onEditShapes }) {
   const qb = outlineBounds(q);
   const num = (key, label, min, max, step = 0.1) => (
     <MeasureField
@@ -216,6 +255,7 @@ function FeatureSettings({ p, setP, q, active, update, onEditShapes }) {
       <div className="section-label">{t("Position")}</div>
       {num("x", "Centre X", qb.x, qb.x + qb.w)}
       {num("y", "Centre Y", qb.y, qb.y + qb.h)}
+      <CenterButtons center={center} />
       {active.type === "skadis-mount" ? (
         <label className="select-label">
           {t("Orientation")}

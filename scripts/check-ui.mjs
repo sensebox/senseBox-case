@@ -17,6 +17,7 @@ import CutoutDimensions from '${root}CutoutDimensions.jsx';
 import PanelEditor from '${root}PanelEditor.jsx';
 import CutoutEditor,{PanelCutoutWorkspace} from '${root}CutoutEditor.jsx';
 import FeatureInspector from '${root}FeatureInspector.jsx';
+import AssemblyEditor from '${root}AssemblyEditor.jsx';
 import {holderDefinition} from '${root}mcuHolder.js';
 import {catalog,outlets,extras} from '${root}cutouts.js';
 import ProjectControls from '${root}ProjectControls.jsx';
@@ -59,9 +60,13 @@ for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{f
  const withItems={...p,cutouts},q=panels(withItems).find(x=>x.id==='front');
  const list=renderToStaticMarkup(<PanelCutoutWorkspace p={withItems} setP={noop}/>);
  assert(list.includes('placed-cutout-list'));assert(!list.includes('NaN'));
- for(const c of cutouts){const html=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={[c]} warnings={[]} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} onEditShapes={noop}/>);assert(!html.includes('NaN'),c.type);assert(!html.includes('undefined'),c.type);}
- const many=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={cutouts.slice(0,2)} warnings={['Chamfer is too large.']} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} onEditShapes={noop}/>);
- assert(many.includes('placement-warnings'));
+ for(const c of cutouts){const html=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={[c]} warnings={[]} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} center={noop} onEditShapes={noop}/>);assert(!html.includes('NaN'),c.type);assert(!html.includes('undefined'),c.type);assert(html.includes('data-center="both"'),c.type);}
+ // 3D editing overlay: toolbar and inspector card for a selection on the front panel.
+ const edit={selected:[cutouts[0].id],setSelected:noop,select:noop,update:noop,add:noop,importFile:noop,duplicate:noop,remove:noop,align:noop,center:noop};
+ const overlay=renderToStaticMarkup(<AssemblyEditor p={withItems} setP={noop} editor={{edit,all:panels(withItems),q,selectedItems:[cutouts[0]],setActivePanel:noop}}/>);
+ for(const part of ['edit-toolbar','assembly-inspector','feature-inspector','data-center="x"','open-2d'])assert(overlay.includes(part),part);assert(!overlay.includes('NaN'));
+ const many=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={cutouts.slice(0,2)} warnings={['Chamfer is too large.']} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} center={noop} onEditShapes={noop}/>);
+ assert(many.includes('placement-warnings'));assert(many.includes(lang==='de'?'Gruppe auf Platte zentrieren':'Centre group on panel'));
  const step=renderToStaticMarkup(<CutoutEditor p={withItems} setP={noop}/>);assert(step.includes('panel-summary'));assert(!step.includes('NaN'));
 }
 const handles=renderToStaticMarkup(<svg><FreeformHandles shape={freeform} index={0} size={1} onStart={noop}/></svg>);assert(handles.includes('freeform-handles'));assert(!handles.includes('NaN'));
@@ -73,7 +78,7 @@ for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{f
   const exportsHtml=renderToStaticMarkup(<ExportPanel p={p} name="Case" material={defaultMaterial} setMaterial={noop} parts={parts} errors={errors} printed={null} printError={null} busy={false} notify={noop}/>);
   assert(exportsHtml.includes('bundle-export'));assert(!exportsHtml.includes('undefined'));assert(!exportsHtml.includes('NaN'));
   if(errors.length)assert(exportsHtml.includes('role="alert"'));
-  for(const view of ['assembly','panels']){const viewerHtml=renderToStaticMarkup(<Viewer p={p} parts={parts} mesh={[]} printed={null} busy={false} errors={errors} view={view} setView={noop} dimensionMode="outer"/>);
+  for(const view of ['assembly','panels']){const viewerHtml=renderToStaticMarkup(<Viewer p={p} setP={noop} editable parts={parts} mesh={[]} printed={null} busy={false} errors={errors} view={view} setView={noop} dimensionMode="outer"/>);
    assert(viewerHtml.includes('model-status'));assert(!viewerHtml.includes('NaN'));assert(!viewerHtml.includes('undefined'));
    if(view==='panels'&&!p.fullPrint)assert(viewerHtml.includes('panel-preview'));}
  }

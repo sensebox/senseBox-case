@@ -963,6 +963,109 @@ details.issue-summary {
   font-size: 12px;
   color: var(--muted);
 }
+/* 3D editing: toolbar, component drawer and inspector card */
+.is-editable .three-label {
+  top: 52px;
+}
+.edit-toolbar {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+}
+.edit-toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--green-ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--green-ink);
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.edit-toolbar button.selected {
+  background: var(--green-ink);
+  color: #fff;
+}
+.assembly-library,
+.assembly-inspector {
+  position: absolute;
+  z-index: 3;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 6px 24px #1a2e1024;
+}
+.assembly-library {
+  top: 52px;
+  bottom: 38px;
+  left: 12px;
+  width: 240px;
+  padding: 0 12px 12px;
+}
+.assembly-library > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.assembly-library > header label {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.assembly-library .component-library {
+  display: grid;
+  gap: 14px;
+  padding-top: 10px;
+}
+.assembly-library .library-intro {
+  margin: 0;
+  color: var(--muted);
+}
+.assembly-library h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.assembly-inspector {
+  top: 52px;
+  right: 12px;
+  bottom: 200px;
+  width: 300px;
+  padding: 12px;
+}
+.assembly-inspector .close-inspector {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+.assembly-inspector .feature-inspector > .inspector-header {
+  padding-right: 40px;
+}
+.open-2d {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
 .three-error {
   position: absolute;
   inset: 25%;
@@ -1170,7 +1273,8 @@ details.issue-summary {
   height: clamp(320px, 45dvh, 440px);
 }
 .is-review .three-label,
-.is-review .three-instructions {
+.is-review .three-instructions,
+.is-review .edit-toolbar {
   display: none;
 }
 .is-review .view-navigator {
@@ -2026,6 +2130,21 @@ details.issue-summary {
   display: grid;
   gap: 6px;
 }
+.center-buttons {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.center-buttons > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.center-buttons .icon-button {
+  min-width: 38px;
+}
 .placement-warnings ul {
   margin: 6px 0 0;
   padding-left: 18px;
@@ -2276,6 +2395,19 @@ details.issue-summary {
   }
   .three-error {
     inset: 15%;
+  }
+  .assembly-library,
+  .assembly-inspector {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 55%;
+  }
+  /* One sheet at a time on small screens: the open drawer wins. */
+  .assembly-library ~ .assembly-inspector {
+    display: none;
   }
   .view-navigator {
     bottom: 8px;

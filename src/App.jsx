@@ -119,6 +119,8 @@ export default function App() {
           <Viewer
             key={project.revision}
             p={p}
+            setP={setP}
+            editable={!reviewing}
             parts={parts}
             mesh={mesh}
             printed={geometry.printed}

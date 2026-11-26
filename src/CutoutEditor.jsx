@@ -4,12 +4,9 @@ import { t } from "./i18n";
 import PanelEditor from "./PanelEditor";
 import ComponentLibrary from "./ComponentLibrary";
 import FeatureInspector, { panelLabel } from "./FeatureInspector";
-import { alignShapes } from "./cutoutEditing";
-import { holderDefinition } from "./mcuHolder";
 import { cornerDimensions } from "./corner";
-import { printedThread } from "./threads";
-import { bossSettings } from "./mountingBosses";
-import { definition, extras, validateCutouts } from "./cutouts";
+import { validateCutouts } from "./cutouts";
+import { useComponentEditing } from "./useComponentEditing";
 import { panels } from "./geometry";
 
 const countOn = (p, id) => (p.cutouts || []).filter((c) => c.panel === id).length;
@@ -65,7 +62,7 @@ export default function CutoutEditor({ p, setP }) {
   );
 }
 
-function PanelCutoutDialog({ p, setP, initialPanel, onClose }) {
+export function PanelCutoutDialog({ p, setP, initialPanel, onClose }) {
   const ref = useRef(null),
     drawing = useRef(false),
     titleId = useId();
@@ -107,145 +104,28 @@ function PanelCutoutDialog({ p, setP, initialPanel, onClose }) {
 
 export function PanelCutoutWorkspace({ p, setP, initialPanel = "front", onDrawingChange }) {
   const [panel, setPanel] = useState(initialPanel),
-    [selected, setSelected] = useState([]),
     // null in place mode; {} for a new custom cutout; the cutout itself when editing one.
     [draft, setDraft] = useState(null),
     [draftRevision, setDraftRevision] = useState(0),
     [importError, setImportError] = useState("");
+  const edit = useComponentEditing(p, setP),
+    { selected, setSelected } = edit;
   const all = panels({ ...p, kerf: 0 }),
     q = all.find((x) => x.id === panel) || all[0],
     items = (p.cutouts || []).filter((c) => c.panel === q.id),
-    selectedItems = items.filter((c) => selected.includes(c.id));
+    selectedItems = items.filter((c) => selected.includes(c.id)),
+    selectedIds = selectedItems.map((c) => c.id);
   const drawing = draft !== null;
   useEffect(() => {
     onDrawingChange?.(drawing);
   }, [drawing]);
 
-  const setCutouts = (fn) => setP((s) => ({ ...s, cutouts: fn(s.cutouts || []) }));
-  function update(id, patch) {
-    setCutouts((cutouts) =>
-      cutouts.map((c) => {
-        if (c.id !== id) return c;
-        const next = { ...c, ...patch };
-        // Keep automatically sized bosses in step with printed-thread engagement.
-        const thread = printedThread(
-          next.mountInsert,
-          next.screwLength ?? 8,
-          next.clampedThickness ?? 2,
-          next.threadTolerance ?? 0.15,
-        );
-        if (thread && ["screwLength", "clampedThickness", "mountInsert"].some((k) => k in patch)) {
-          const previous = bossSettings(c),
-            automatic =
-              !c.bossHeight || (previous && Math.abs(c.bossHeight - (previous.depth + 1)) < 1e-6);
-          next.bossHeight = automatic
-            ? thread.depth + 1
-            : Math.max(next.bossHeight || 0, thread.depth + 1);
-        }
-        return next;
-      }),
-    );
-  }
-  // New components go to the panel centre, stepping aside from anything already there.
-  function freeSpot(at = { x: q.w / 2, y: q.h / 2 }) {
-    let { x, y } = at;
-    for (let i = 0; i < 10 && items.some((c) => Math.hypot(c.x - x, c.y - y) < 1); i++) {
-      x += 10;
-      y += 10;
-    }
-    return { x: +x.toFixed(2), y: +y.toFixed(2) };
-  }
-  function insert(item) {
-    setCutouts((cutouts) => [...cutouts, item]);
-    setSelected([item.id]);
-  }
-  function add(type, at) {
-    if (type === holderDefinition.id && q.id !== "base") return;
-    const d = definition(type);
-    if (!d) return;
-    const item = { id: crypto.randomUUID(), type, panel: q.id, ...freeSpot(at), rotation: 0 };
-    if (!d.paths)
-      Object.assign(item, {
-        width: d.width,
-        height: d.height,
-        clearance: extras.includes(d) || d.attachment ? 0 : 0.3,
-        ...(type === "keyhole-mount" ? { slotWidth: 3 } : {}),
-        ...(d.count ? { count: d.count, spacing: d.spacing } : {}),
-        ...(d.engrave ? { text: "senseBox" } : {}),
-      });
-    insert(item);
-  }
   async function importFile(file) {
     setImportError("");
     try {
-      if (file.size > 500000) throw new Error("SVG is too large (maximum 500 KB).");
-      const { importSVG } = await import("./svgImport");
-      const imported = importSVG(await file.text());
-      insert({
-        ...imported,
-        id: crypto.randomUUID(),
-        name: file.name.slice(0, 200),
-        panel: q.id,
-        ...freeSpot(),
-        rotation: 0,
-      });
+      await edit.importFile(q, file);
     } catch (error) {
       setImportError(error.message || "Could not import SVG.");
-    }
-  }
-  function duplicate(c) {
-    insert({ ...c, id: crypto.randomUUID(), x: c.x + 5, y: c.y + 5 });
-  }
-  function remove(c) {
-    setCutouts((cutouts) => cutouts.filter((item) => item.id !== c.id));
-    setSelected((ids) => ids.filter((id) => id !== c.id));
-  }
-  function select(id, extend = false) {
-    setSelected((ids) =>
-      id === null
-        ? []
-        : extend
-          ? ids.includes(id)
-            ? ids.filter((value) => value !== id)
-            : [...ids, id]
-          : [id],
-    );
-  }
-  function featureKeyDown(e) {
-    const cmd = e.metaKey || e.ctrlKey,
-      key = e.key.toLowerCase();
-    if (cmd && key === "a") {
-      e.preventDefault();
-      setSelected(items.map((c) => c.id));
-      return;
-    }
-    if (!selectedItems.length) return;
-    if (e.key === "Escape") {
-      // Clear the selection first; a second Escape closes the dialog.
-      e.preventDefault();
-      e.stopPropagation();
-      setSelected([]);
-    } else if (["Delete", "Backspace"].includes(e.key)) {
-      e.preventDefault();
-      selectedItems.forEach(remove);
-    } else if (cmd && key === "d") {
-      e.preventDefault();
-      selectedItems.forEach(duplicate);
-    } else {
-      const direction = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-      }[e.key];
-      if (!direction) return;
-      e.preventDefault();
-      const distance = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
-      for (const c of selectedItems)
-        update(c.id, {
-          x: +(c.x + direction[0] * distance).toFixed(2),
-          y: +(c.y + direction[1] * distance).toFixed(2),
-        });
     }
   }
   function startDrawing(existing = {}) {
@@ -255,11 +135,12 @@ export function PanelCutoutWorkspace({ p, setP, initialPanel = "front", onDrawin
   }
   function saveDrawing(result) {
     const id = draft.id || crypto.randomUUID();
-    setCutouts((cutouts) =>
-      draft.id
-        ? cutouts.map((c) => (c.id === id ? { ...c, ...result, panel: q.id } : c))
-        : [...cutouts, { ...result, id, panel: q.id }],
-    );
+    setP((s) => ({
+      ...s,
+      cutouts: draft.id
+        ? (s.cutouts || []).map((c) => (c.id === id ? { ...c, ...result, panel: q.id } : c))
+        : [...(s.cutouts || []), { ...result, id, panel: q.id }],
+    }));
     setDraft(null);
     setSelected([id]);
   }
@@ -300,14 +181,14 @@ export function PanelCutoutWorkspace({ p, setP, initialPanel = "front", onDrawin
         onCancel={() => setDraft(null)}
         panelFeatures={items.filter((item) => item.id !== draft?.id)}
         selectedFeatures={selected}
-        onSelectFeature={select}
-        onMoveFeature={update}
-        onFeatureKeyDown={featureKeyDown}
-        onDropComponent={add}
+        onSelectFeature={edit.select}
+        onMoveFeature={edit.update}
+        onFeatureKeyDown={(e) => edit.handleKey(e, items)}
+        onDropComponent={(type, at) => edit.add(q, type, at)}
         library={
           <ComponentLibrary
             panel={q}
-            onAdd={add}
+            onAdd={(type) => edit.add(q, type)}
             onDraw={() => startDrawing()}
             onImport={importFile}
             importError={importError}
@@ -321,19 +202,12 @@ export function PanelCutoutWorkspace({ p, setP, initialPanel = "front", onDrawin
             items={items}
             selectedItems={selectedItems}
             warnings={validateCutouts(q, p, cornerDimensions(p))}
-            onSelect={select}
-            update={update}
-            duplicate={duplicate}
-            remove={remove}
-            align={(axis) =>
-              setCutouts((cutouts) =>
-                alignShapes(
-                  cutouts,
-                  selectedItems.map((c) => c.id),
-                  axis,
-                ),
-              )
-            }
+            onSelect={edit.select}
+            update={edit.update}
+            duplicate={edit.duplicate}
+            remove={edit.remove}
+            align={(axis) => edit.align(selectedIds, axis)}
+            center={(axis) => edit.center(q, selectedIds, axis)}
             onEditShapes={startDrawing}
           />
         }

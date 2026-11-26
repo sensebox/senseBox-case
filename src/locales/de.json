@@ -767,5 +767,15 @@
   "Ventilation & mounting": "Lüftung & Befestigung",
   "{0} holes": "{0} Löcher",
   "Base only": "Nur Boden",
-  "Remove selected": "Auswahl entfernen"
+  "Remove selected": "Auswahl entfernen",
+  "Centre on panel": "Auf Platte zentrieren",
+  "Centre group on panel": "Gruppe auf Platte zentrieren",
+  "Centre horizontally": "Horizontal zentrieren",
+  "Centre vertically": "Vertikal zentrieren",
+  "Add component": "Bauteil hinzufügen",
+  "Add to": "Hinzufügen zu",
+  "Close": "Schließen",
+  "Component settings": "Bauteil-Einstellungen",
+  "Open in 2D editor": "Im 2D-Editor öffnen",
+  "Click a component to edit it · Drag it to move it along its panel · Drag elsewhere to orbit · Double-click a panel: ghost → hide": "Bauteil anklicken zum Bearbeiten · Ziehen verschiebt es auf seiner Platte · Daneben ziehen dreht die Ansicht · Doppelklick auf Platte: transparent → ausblenden"
 }

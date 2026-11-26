@@ -125,6 +125,8 @@ export function createModel(
     const object = isPrintedPanel(p, q) ? new THREE.Group() : new THREE.Mesh(geometry, material);
     object.name = q.name;
     object.userData.partId = q.id;
+    // Lets the 3D editor map pointer rays onto panel coordinates.
+    object.userData.panel = { q, thickness: panelThickness(p, q) };
     const m = new THREE.Matrix4().makeBasis(...basis.map((v) => new THREE.Vector3(...v)));
     m.setPosition(...origin);
     object.applyMatrix4(m);

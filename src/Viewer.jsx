@@ -6,6 +6,7 @@ import { outlineBounds } from "./baseplate";
 import { engravingMarkup } from "./cutouts";
 import { panelMarkup } from "./geometry";
 import { partSummary } from "./fabrication";
+import AssemblyEditor, { useAssemblyEditor } from "./AssemblyEditor";
 
 // three.js is large; load the 3D view in its own chunk so settings render first.
 const Assembly = lazy(() => import("./Assembly3D"));
@@ -13,6 +14,8 @@ const Assembly = lazy(() => import("./Assembly3D"));
 /** 3D assembly and flat cut-layout preview with status and part counts. */
 export default function Viewer({
   p,
+  setP,
+  editable = false,
   parts,
   mesh,
   printed,
@@ -27,6 +30,8 @@ export default function Viewer({
     [showLid, setShowLid] = useState(false),
     [angle, setAngle] = useState(35);
   const counts = partSummary(p, parts);
+  const editor = useAssemblyEditor(p, setP),
+    editing = editable && !!setP;
   const assembly = view === "assembly" || p.fullPrint;
   return (
     <section className="viewer" aria-label={t("Preview")}>
@@ -72,7 +77,10 @@ export default function Viewer({
             angle={angle}
             explode={explode}
             showLid={showLid}
-          />
+            editor={editing ? editor.canvas : null}
+          >
+            {editing && <AssemblyEditor p={p} setP={setP} editor={editor} />}
+          </Assembly>
         </Suspense>
       ) : (
         <CutLayout p={p} parts={parts} />

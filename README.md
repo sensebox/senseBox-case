@@ -45,6 +45,8 @@ App shell and UI:
 - `src/ProjectControls.jsx`: project name, versions, project library and the project menu.
 - `src/NumberField.jsx` (`NumberField`, `MeasureField`), `src/InsertOptions.jsx`, `src/DownloadCard.jsx`: shared controls.
 - `src/CutoutEditor.jsx` (Components step and editor dialog), `src/ComponentLibrary.jsx`, `src/PanelEditor.jsx` (panel canvas and custom-cutout drawing), `src/FeatureInspector.jsx`: component placement.
+- `src/useComponentEditing.js`: selection and add / move / duplicate / remove / align / centre actions shared by the 2D editor and the 3D view.
+- `src/AssemblyEditor.jsx`, `src/editor3d.js`: editing in the 3D view (library drawer, inspector card, picking and dragging on panels).
 - `src/DividerLayout.jsx`, `src/LevelEditor.jsx`, `src/BaseplateEditor.jsx`: interior and baseplate editors.
 
 State and services:
@@ -574,11 +576,32 @@ choose a panel or **Open component editor** to start. The editor has three colum
 - **Inspector** (right): with nothing selected, the panel's components and its
   placement warnings; with one component selected, its position and settings plus
   **Duplicate** and **Remove**; with several selected, alignment.
+  **Centre on panel** (or centre horizontally / vertically only) moves the
+  selection, as a group, onto the middle of the panel.
 
 Keyboard: arrow keys nudge selected components by 1 mm (Shift 10 mm, Alt 0.1 mm),
 Delete removes them, Ctrl/Cmd+D duplicates, Ctrl/Cmd+A selects all, and Escape
 clears the selection before closing the editor. Changes are saved immediately;
 **Done** closes the editor.
+
+### Editing in the 3D view
+
+Components can also be placed directly on the 3D assembly, in every step except
+Review & export:
+
+- **Add component** opens the library over the view. Click an item to add it to
+  the panel chosen under **Add to**, or drag it onto any panel in 3D.
+- Click a component (or its board model) to select it; the inspector card on the
+  right shows the same settings as the 2D editor. Shift-click adds components on
+  the same panel to the selection.
+- Drag a selected component to slide it along its panel. Positions snap to 1 mm;
+  hold Alt for 0.1 mm. Dragging anywhere else orbits the camera.
+- Click a panel to list its components, or empty space to clear the selection.
+  Ghost or hide a panel (double-click, or **Parts**) to reach components behind it.
+- With the 3D view focused, the editor keyboard shortcuts apply to the selection;
+  without a selection, arrow keys still pan the camera.
+- **Open in 2D editor** switches to the component editor for the same panel, for
+  example to draw a custom cutout.
 
 ### Custom cutout generator
 
