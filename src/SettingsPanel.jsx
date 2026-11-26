@@ -128,11 +128,12 @@ export default function SettingsPanel({
         <button
           type="button"
           disabled={index === 0}
+          className="back-button"
           onClick={() => setTab(workflowSteps[index - 1][0])}
           aria-label={t("Previous step")}
         >
           <ChevronLeft size={16} />
-          <span>{t("Back")}</span>
+          <span>{t("Previous step")}</span>
         </button>
         {next && (
           <button type="button" className="primary-button" onClick={() => setTab(next[0])}>

@@ -1,6 +1,6 @@
 import { withManifolds } from "./manifoldScope.js";
 import { localNodes, samplePath, primitiveNodes, pathBounds } from "./freeform.js";
-import { validateSVGContours } from "./svgImport.js";
+import { validateSVGContours } from "./svgContours.js";
 
 export const shapeTypes = ["rectangle", "square", "circle", "ellipse", "triangle", "freeform"];
 export function validateCustomShapes(shapes) {

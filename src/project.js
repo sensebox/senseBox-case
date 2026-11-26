@@ -1,7 +1,7 @@
 import { safeFilename } from "./download.js";
 import { printedThread, metricScrews } from "./threads.js";
 import { validateCustomShapes } from "./customCutout.js";
-import { validateSVGContours } from "./svgImport.js";
+import { validateSVGContours } from "./svgContours.js";
 import { boardModels } from "./electronics.js";
 import { defaults } from "./geometry.js";
 import { defaultMaterial, sheetSizes } from "./material.js";

@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import NumberField from "./NumberField";
+import { MeasureField } from "./NumberField";
 import React, { useMemo } from "react";
 import { Download } from "lucide-react";
 import { download } from "./download";
@@ -29,47 +29,33 @@ export default function MaterialExport({ p, disabled, material, setMaterial }) {
           >
             {Object.entries(sheetSizes).map(([name, [w, h]]) => (
               <option key={name} value={name}>
-                {t(name)}
-                {t(" · ")}
-                {t(w)}
-                {t(" × ")}
-                {t(h)}
-                {t(" mm")}
+                {name} · {w} × {h} mm
               </option>
             ))}
             <option value="custom">{t("Custom")}</option>
           </select>
         </label>
         {material.size === "custom" &&
-          ["width", "height"].map((key) => (
-            <label className="field" key={key}>
-              <span>
-                {t("Sheet ")}
-                {t(key)}
-              </span>
-              <div>
-                <NumberField
-                  min="1"
-                  step="1"
-                  value={material[key]}
-                  onValueChange={(value) => update(key, value)}
-                />
-                <span>{t("mm")}</span>
-              </div>
-            </label>
-          ))}
-        <label className="field">
-          <span>{t("Edge margin")}</span>
-          <div>
-            <NumberField
-              min="0"
-              step="0.5"
-              value={material.margin}
-              onValueChange={(value) => update("margin", value)}
+          [
+            ["width", "Sheet width"],
+            ["height", "Sheet height"],
+          ].map(([key, label]) => (
+            <MeasureField
+              key={key}
+              label={label}
+              min="1"
+              step="1"
+              value={material[key]}
+              onValueChange={(value) => update(key, value)}
             />
-            <span>{t("mm")}</span>
-          </div>
-        </label>
+          ))}
+        <MeasureField
+          label="Edge margin"
+          min="0"
+          step="0.5"
+          value={material.margin}
+          onValueChange={(value) => update("margin", value)}
+        />
         <label className="toggle">
           <input
             type="checkbox"
@@ -81,7 +67,7 @@ export default function MaterialExport({ p, disabled, material, setMaterial }) {
       </div>
       <p className="hint">
         {t("Parts use ")}
-        {t(p.gap)}
+        {p.gap}
         {t(
           " mm spacing (adjust in Review & export), with kerf included. Disable rotation for directional material. Sheets are separated by thickness.",
         )}
@@ -101,27 +87,23 @@ export default function MaterialExport({ p, disabled, material, setMaterial }) {
         <>
           <p className="material-total">
             <strong>
-              {t(layout.sheetCount)}
+              {layout.sheetCount}
               {t(" sheets needed · ")}
-              {t(area(layout.stockArea))}
+              {area(layout.stockArea)}
               {t(" m² of stock")}
             </strong>
           </p>
           {layout.groups.map((group) => (
             <p key={group.thickness}>
-              {t(group.thickness)}
+              {group.thickness}
               {t(" mm material: ")}
-              {group.sheets.length}
-              {t(" × ")}
-              {t(material.width)}
-              {t(" × ")}
-              {t(material.height)}
+              {group.sheets.length} × {material.width} × {material.height}
               {t(" mm = ")}
-              {t(area(group.stockArea))}
+              {area(group.stockArea)}
               {t(" m². Part bounding area: ")}
-              {t(area(group.boundsArea))}
+              {area(group.boundsArea)}
               {t(" m² (")}
-              {t(group.utilization.toFixed(1))}
+              {group.utilization.toFixed(1)}
               {t("% of stock).")}
             </p>
           ))}
@@ -153,8 +135,8 @@ export default function MaterialExport({ p, disabled, material, setMaterial }) {
                   strokeDasharray="3 3"
                 />
                 <g
-                  fill="#edf5e8"
-                  stroke="#46752f"
+                  fill="var(--panel-fill)"
+                  stroke="var(--panel-stroke)"
                   strokeWidth="0.3"
                   dangerouslySetInnerHTML={{ __html: sheetMarkup(p, sheet) }}
                 />
@@ -166,14 +148,13 @@ export default function MaterialExport({ p, disabled, material, setMaterial }) {
                 />
               </svg>
               <span>
-                {t(group.thickness)}
+                {group.thickness}
                 {t(" mm · Sheet ")}
-                {t(index + 1)}
-                {t(" · ")}
-                {sheet.parts.length}
+                {index + 1} · {sheet.parts.length}
                 {t(" parts")}
               </span>
               <button
+                type="button"
                 disabled={disabled || !!layout.errors.length}
                 onClick={() =>
                   download(

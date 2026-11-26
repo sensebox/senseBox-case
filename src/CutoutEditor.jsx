@@ -11,14 +11,23 @@ import { metricScrews, printedThread } from "./threads";
 import BaseplateEditor from "./BaseplateEditor";
 import { outlineBounds } from "./baseplate";
 import { cornerDimensions } from "./corner";
-import { importSVG } from "./svgImport";
 import { inserts } from "./inserts";
 import { bossSettings, supportsBosses } from "./mountingBosses";
 import { boardModels, boardModel } from "./electronics";
-import NumberField from "./NumberField";
+import { MeasureField } from "./NumberField";
+import InsertOptions from "./InsertOptions";
 import React, { useState, useRef, useEffect, useId } from "react";
 import { catalog, outlets, extras, definition, cutoutSize, validateCutouts } from "./cutouts";
 import { panels } from "./geometry";
+// Values used when a placed feature has not stored its own setting yet.
+const FEATURE_DEFAULTS = {
+  bossFlare: 2,
+  standoff: 3,
+  screwLength: 8,
+  clampedThickness: 2,
+  threadTolerance: 0.15,
+};
+
 export default function CutoutEditor({ p, setP }) {
   const [open, setOpen] = useState(false);
   return (
@@ -149,6 +158,7 @@ export function PanelCutoutWorkspace({ p, setP }) {
     setImportError("");
     try {
       if (file.size > 500000) throw new Error("SVG is too large (maximum 500 KB).");
+      const { importSVG } = await import("./svgImport");
       const imported = importSVG(await file.text()),
         id = crypto.randomUUID();
       const item = {
@@ -167,43 +177,21 @@ export function PanelCutoutWorkspace({ p, setP }) {
     }
   }
   const num = (key, label, min, max, step = 0.1) => (
-    <label className="field">
-      <span>{t(label)}</span>
-      <div>
-        <NumberField
-          key={active.id + key}
-          min={min}
-          max={max}
-          step={step}
-          value={
-            active[key] ??
-            (key === "bossHeight"
-              ? bossSettings(active)?.height
-              : key === "bossFlare"
-                ? 2
-                : key === "standoff"
-                  ? 3
-                  : key === "screwLength"
-                    ? 8
-                    : key === "clampedThickness"
-                      ? 2
-                      : key === "threadTolerance"
-                        ? 0.15
-                        : 0)
-          }
-          onValueChange={(value) => update(active.id, { [key]: value })}
-        />
-        <span>
-          {t(
-            key === "rotation" || key.startsWith("modelRotation")
-              ? "°"
-              : key === "count"
-                ? ""
-                : "mm",
-          )}
-        </span>
-      </div>
-    </label>
+    <MeasureField
+      key={active.id + key}
+      label={label}
+      unit={
+        key === "rotation" || key.startsWith("modelRotation") ? "°" : key === "count" ? "" : "mm"
+      }
+      min={min}
+      max={max}
+      step={step}
+      value={
+        active[key] ??
+        (key === "bossHeight" ? bossSettings(active)?.height : (FEATURE_DEFAULTS[key] ?? 0))
+      }
+      onValueChange={(value) => update(active.id, { [key]: value })}
+    />
   );
   const resetDraft = () => {
     setCustomDraft({ panel: q.id });
@@ -396,8 +384,8 @@ export function PanelCutoutWorkspace({ p, setP }) {
       {active && (
         <>
           <div className="section-label">{t("02 / PLACEMENT")}</div>
-          {t(num("x", "Centre X", qb.x, qb.x + qb.w))}
-          {t(num("y", "Centre Y", qb.y, qb.y + qb.h))}
+          {num("x", "Centre X", qb.x, qb.x + qb.w)}
+          {num("y", "Centre Y", qb.y, qb.y + qb.h)}
           {active.type === "skadis-mount" ? (
             <label className="select-label">
               {t("Orientation")}
@@ -418,9 +406,9 @@ export function PanelCutoutWorkspace({ p, setP }) {
           )}
           {outlets.some((d) => d.id === active.type) && (
             <>
-              {t(num("width", "Plug width", 1, 40))}
-              {t(num("height", "Plug height", 1, 30))}
-              {t(num("clearance", "Clearance per side", 0, 3, 0.05))}
+              {num("width", "Plug width", 1, 40)}
+              {num("height", "Plug height", 1, 30)}
+              {num("clearance", "Clearance per side", 0, 3, 0.05)}
               <p className="hint">
                 {t("Opening: ")}
                 {t(cutoutSize(active).w.toFixed(2))}
@@ -477,8 +465,8 @@ export function PanelCutoutWorkspace({ p, setP }) {
                 </button>
               ) : (
                 <>
-                  {t(num("width", "SVG width", 0.1, 1000))}
-                  {t(num("height", "SVG height", 0.1, 1000))}
+                  {num("width", "SVG width", 0.1, 1000)}
+                  {num("height", "SVG height", 0.1, 1000)}
                 </>
               )}
               <label className="toggle">
@@ -507,16 +495,14 @@ export function PanelCutoutWorkspace({ p, setP }) {
                   <option value="">{t("Original mounting pattern diameter")}</option>
                   {metricScrews.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {t(s.name)}
-                      {t(" · Ø ")}
-                      {t(s.diameter + 0.3)}
+                      {s.name} · Ø {s.diameter + 0.3}
                       {t(" mm clearance")}
                     </option>
                   ))}
                 </select>
               </label>
-              {t(num("screwLength", "Screw length under head", 4, 40, 1))}
-              {t(num("clampedThickness", "Mounted part thickness", 0, 20, 0.1))}
+              {num("screwLength", "Screw length under head", 4, 40, 1)}
+              {num("clampedThickness", "Mounted part thickness", 0, 20, 0.1)}
               <p className="hint">
                 {t(
                   "Through holes allow a screw and a separate nut. Allow room for the nut and washers behind the plate; hardware is not included in the model.",
@@ -524,7 +510,7 @@ export function PanelCutoutWorkspace({ p, setP }) {
               </p>
             </>
           )}
-          {(p.fullPrint || p.printedPanels || q.printedLevel) && supportsBosses(active) && (
+          {isPrintedPanel(p, q) && supportsBosses(active) && (
             <>
               <label className="select-label">
                 {t("Mounting fastener")}
@@ -548,24 +534,12 @@ export function PanelCutoutWorkspace({ p, setP }) {
                   }}
                 >
                   <option value="none">{t("Through holes — screw and nut")}</option>
-                  {inserts.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {t(i.name)}
-                    </option>
-                  ))}
-                  {metricScrews.map((s) => (
-                    <option key={s.id} value={"thread:" + s.id}>
-                      {t("Printed thread · ")}
-                      {t(s.name)}
-                      {t(" × ")}
-                      {t(s.pitch)}
-                    </option>
-                  ))}
+                  <InsertOptions />
                 </select>
               </label>
               {bossSettings(active)?.insert.printed && (
                 <>
-                  {t(num("threadTolerance", "Thread radial allowance", 0, 0.4, 0.05))}
+                  {num("threadTolerance", "Thread radial allowance", 0, 0.4, 0.05)}
                   <p className="hint">
                     {t(
                       "Printed metric thread with real helical geometry. Screw length minus mounted-part thickness sets engagement. Fine threads may require a small nozzle and layer height; test a sample before printing the case.",
@@ -575,8 +549,8 @@ export function PanelCutoutWorkspace({ p, setP }) {
               )}
               {bossSettings(active) && (
                 <>
-                  {t(num("bossHeight", "Boss height", bossSettings(active).depth + 1, 100))}
-                  {t(num("bossFlare", "Base flare per side", 0, 10))}
+                  {num("bossHeight", "Boss height", bossSettings(active).depth + 1, 100)}
+                  {num("bossFlare", "Base flare per side", 0, 10)}
                   {q.level && (
                     <button type="button" onClick={() => setP(fitLevelMounts)}>
                       {t("Fit levels and case to mounts")}
@@ -627,7 +601,7 @@ export function PanelCutoutWorkspace({ p, setP }) {
                   {t(boardModel(active).warning)}
                 </p>
               )}
-              {(p.fullPrint || p.printedPanels || q.printedLevel) && bossSettings(active) ? (
+              {isPrintedPanel(p, q) && bossSettings(active) ? (
                 <p className="hint">
                   {t("PCB standoff follows boss height: ")}
                   {t(bossSettings(active).height)}
@@ -638,7 +612,7 @@ export function PanelCutoutWorkspace({ p, setP }) {
               )}
               {["X", "Y", "Z"].map((axis) => (
                 <React.Fragment key={axis}>
-                  {t(num("modelRotation" + axis, "Model rotation " + axis, -360, 360, 1))}
+                  {num("modelRotation" + axis, "Model rotation " + axis, -360, 360, 1)}
                 </React.Fragment>
               ))}
               <div className="cutout-actions">
@@ -708,7 +682,7 @@ export function PanelCutoutWorkspace({ p, setP }) {
               )}
               {active.type === "keyhole-mount" && (
                 <>
-                  {t(num("slotWidth", "Nail shaft slot width", 1, 20))}
+                  {num("slotWidth", "Nail shaft slot width", 1, 20)}
                   <p className="hint">
                     {t(
                       "A single keyhole: pass the nail head through the large lower opening, then lower the case so the shaft seats in the narrow upper slot. Set the opening larger than the head and the slot wider than the shaft but smaller than the head. Rotate the pattern to match the mounting orientation; leave space behind the panel for the nail head.",
@@ -718,8 +692,8 @@ export function PanelCutoutWorkspace({ p, setP }) {
               )}
               {active.type === "ventilation" && (
                 <>
-                  {t(num("count", "Slot count", 1, 50, 1))}
-                  {t(num("spacing", "Slot pitch", 1, 100))}
+                  {num("count", "Slot count", 1, 50, 1)}
+                  {num("spacing", "Slot pitch", 1, 100)}
                   <p className="hint">
                     {t(
                       "Pitch is measured between slot centres. Leave at least 1 mm of material between slots.",

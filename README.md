@@ -31,21 +31,45 @@ The `dist` directory can be served by any static web host.
 - Fully printed mode: one fused body and a separate screw-on lid as STL files.
 
 Panels start without electronics cutouts. Structural corner screw holes and
-optional divider wall slots remain. Add electronics patterns in the Cutouts tab.
+optional divider wall slots remain. Add electronics patterns in the Components step.
 
 ## Source layout
 
-- `src/main.jsx`: application controls and downloads.
-- `src/geometry.js`: panel outlines, joints, validation and manufacturing exports.
-- `src/material.js` and `src/MaterialExport.jsx`: sheet packing, material estimates and SVG sheet downloads.
-- `src/corner.js`: shared printed-corner deformation.
-- `src/model3d.js` and `src/Assembly3D.jsx`: solid geometry and interactive viewer.
-- `src/DividerLayout.jsx`: custom divider positioning.
-- `src/CutoutEditor.jsx` and `src/cutouts.js`: component placement and validation.
-- `src/cutout-catalog.json`: bundled senseBox mounting patterns.
+App shell and UI:
+
+- `src/main.jsx`: entry point; renders `App`.
+- `src/App.jsx`: page layout, step navigation and notices.
+- `src/SettingsPanel.jsx`: the six workflow steps, one component per step, plus the live problem summary.
+- `src/Viewer.jsx`: 3D assembly / cut layout, model status and part counts. The 3D view (`Assembly3D.jsx`, `model3d.js`) is lazy-loaded.
+- `src/ExportPanel.jsx`, `src/PrintedExport.jsx`, `src/MaterialExport.jsx`, `src/BundleExport.jsx`: downloads for step 6.
+- `src/ProjectControls.jsx`: project name, versions, project library and the project menu.
+- `src/NumberField.jsx` (`NumberField`, `MeasureField`), `src/InsertOptions.jsx`, `src/DownloadCard.jsx`: shared controls.
+- `src/CutoutEditor.jsx`, `src/CustomCutoutEditor.jsx`, `src/DividerLayout.jsx`, `src/LevelEditor.jsx`, `src/BaseplateEditor.jsx`: editors.
+
+State and services:
+
+- `src/useProjectLibrary.js`: working design, autosave, versions and the browser project library.
+- `src/usePrintedGeometry.js`: long-lived Manifold worker (`printedCase.worker.js`) that builds printed solids for the latest design only.
+- `src/fabrication.js`: the five fabrication methods and the predicates derived from them.
+- `src/i18n.js` and `src/locales/de.json`: translations.
+
+Geometry:
+
+- `src/geometry.js`: panel outlines, joints, validation and SVG export.
+- `src/corner.js`, `src/levels.js`, `src/levelSupports.js`, `src/fingerJoints.js`, `src/baseplate.js`: part-specific geometry.
+- `src/printedCase.js`, `src/printedPanels.js`, `src/threads.js`, `src/levelGrid.js`: Manifold solids for printed parts.
+- `src/cutouts.js`, `src/cutout-catalog.json`, `src/customCutout.js`, `src/svgImport.js`, `src/svgContours.js`: cutouts and component patterns.
+- `src/material.js`: sheet packing and material estimates.
+- `src/polygons.js`, `src/stl.js`, `src/manifoldScope.js`, `src/download.js`: small shared helpers.
+
+Assets and tests:
+
 - `public/reference/corner.stl`: original mesh required by the corner generator.
 - `public/reference/sensebox-layouts`: original source patterns and provenance.
-- `tests`: geometry and manufacturing consistency checks.
+- `tests`: geometry and manufacturing consistency checks; `scripts/check-ui.mjs` renders every step.
+
+Run `npm run check` to run the tests, the UI render check and a production build.
+`npm run format` applies Prettier formatting.
 
 React, React DOM, Three.js, Lucide React and Manifold are runtime dependencies.
 Vite and its React plugin are build dependencies. The optional `.openai/hosting.json`
@@ -144,8 +168,8 @@ Asset sources:
 
 ## Project files
 
-Set **Project name** above the configurator, then choose **Download project** to
-save a `.sensebox.json` file. **Open project** restores its name, case dimensions,
+Set the project name in the header, then choose **Download project** from the
+**⋯** menu to save a `.sensebox.json` file. **Open project** restores its name, case dimensions,
 insert selection, divider positions and extents, cutouts, engravings, fabrication
 settings and material sheet settings. Every new or imported project gets its own
 identity in browser local storage, even when names match. **Saved projects** lets
@@ -212,10 +236,20 @@ UI strings use English source keys with German translations in
 No translation service or network request is required.
 
 The settings follow six steps: **Manufacturing → Dimensions → Assembly & fit →
-Interior → Components → Review & export**. Steps can be selected directly or
-with Back / Next. Advanced dimensions and corner geometry are expandable.
-Manufacturing choices control which assembly and interior options are available.
-The project library is collapsed initially to leave more room for the model.
+Interior → Components → Review & export**. The stepper at the top of the panel
+shows progress; steps can be selected directly or with **Previous step / Next**,
+and the Next button names the following step. The fabrication method is chosen
+from cards that list the tools each method needs. Advanced dimensions and corner
+geometry are expandable. Manufacturing choices control which assembly and
+interior options are available.
+
+Problems are reported while you design: the panel footer lists every validation
+problem, and the viewer shows whether the model is ready to export, still
+generating printed parts, or needs fixes. On phones the settings and the preview
+are separate panes, switched with **Preview** and **Back to settings**.
+
+The project name, **Save version** and **Projects** sit in the header. New, open,
+download and reset are in the **⋯** menu; resetting the design asks first.
 
 **Download printed parts + project (.zip)** contains:
 

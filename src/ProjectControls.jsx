@@ -86,6 +86,13 @@ export default function ProjectControls({
           title={t("More project actions")}
           aria-label={t("More project actions")}
           popoverTarget={menuId}
+          onClick={(e) => {
+            // Anchor the popover menu below its button.
+            const rect = e.currentTarget.getBoundingClientRect(),
+              menu = document.getElementById(menuId);
+            menu.style.top = `${rect.bottom + 6}px`;
+            menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+          }}
         >
           <MoreHorizontal size={18} />
         </button>

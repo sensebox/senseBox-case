@@ -1,10 +1,9 @@
 import { t } from "./i18n";
 import { fitLevelMounts } from "./levelMountFit";
-import { metricScrews } from "./threads";
-import { inserts } from "./inserts";
+import InsertOptions from "./InsertOptions";
 import { supportDimensions } from "./levelSupports";
 import React from "react";
-import NumberField from "./NumberField";
+import { MeasureField } from "./NumberField";
 export default function LevelEditor({ p, setP }) {
   const update = (id, patch) =>
     setP((s) => ({
@@ -31,41 +30,24 @@ export default function LevelEditor({ p, setP }) {
           onChange={(e) => setP((s) => ({ ...s, levelInsert: e.target.value }))}
         >
           <option value="none">{t("None — M3 pilot holes")}</option>
-          {inserts.map((i) => (
-            <option key={i.id} value={i.id}>
-              {t(i.name)}
-            </option>
-          ))}
-          {metricScrews.map((s) => (
-            <option key={s.id} value={"thread:" + s.id}>
-              {t("Printed thread · ")}
-              {t(s.name)}
-              {t(" × ")}
-              {t(s.pitch)}
-            </option>
-          ))}
+          <InsertOptions />
         </select>
       </label>
       {p.levelInsert?.startsWith("thread:") && (
-        <label className="field">
-          <span>{t("Shelf screw length")}</span>
-          <div>
-            <NumberField
-              value={p.levelScrewLength ?? 10}
-              min={4}
-              max={40}
-              step={1}
-              onValueChange={(levelScrewLength) => setP((s) => ({ ...s, levelScrewLength }))}
-            />
-            <span>{t("mm")}</span>
-          </div>
-        </label>
+        <MeasureField
+          label="Shelf screw length"
+          value={p.levelScrewLength ?? 10}
+          min={4}
+          max={40}
+          step={1}
+          onValueChange={(levelScrewLength) => setP((s) => ({ ...s, levelScrewLength }))}
+        />
       )}
       <p className="hint">
         {t("Ledge pocket Ø ")}
-        {t((supportDimensions(p).radius * 2).toFixed(1))}
+        {(supportDimensions(p).radius * 2).toFixed(1)}
         {t(" mm × ")}
-        {t(supportDimensions(p).depth.toFixed(1))}
+        {supportDimensions(p).depth.toFixed(1)}
         {t(
           " mm deep. Shelf screw holes follow the selected thread. Larger inserts enlarge only the local ledges.",
         )}
@@ -107,7 +89,7 @@ export default function LevelEditor({ p, setP }) {
         </>
       )}
       {(p.levels || []).map((l) => (
-        <div key={l.id}>
+        <div key={l.id} className="level-card">
           <label className="select-label">
             {t("Level name")}
             <input
@@ -128,19 +110,14 @@ export default function LevelEditor({ p, setP }) {
           </label>
           {l.fabrication === "printed" && (
             <>
-              <label className="field">
-                <span>{t("Plate thickness")}</span>
-                <div>
-                  <NumberField
-                    value={l.thickness ?? p.thickness}
-                    min={0.8}
-                    max={20}
-                    step={0.2}
-                    onValueChange={(thickness) => update(l.id, { thickness })}
-                  />
-                  <span>{t("mm")}</span>
-                </div>
-              </label>
+              <MeasureField
+                label="Plate thickness"
+                value={l.thickness ?? p.thickness}
+                min={0.8}
+                max={20}
+                step={0.2}
+                onValueChange={(thickness) => update(l.id, { thickness })}
+              />
               <label className="select-label">
                 {t("Plate structure")}
                 <select
@@ -158,19 +135,15 @@ export default function LevelEditor({ p, setP }) {
                     ["cellSize", "Cell opening", 10, 6, 50],
                     ["ribWidth", "Rib width", 2, 1, 8],
                   ].map(([key, label, value, min, max]) => (
-                    <label className="field" key={key}>
-                      <span>{t(label)}</span>
-                      <div>
-                        <NumberField
-                          value={l[key] ?? value}
-                          min={min}
-                          max={max}
-                          step={0.5}
-                          onValueChange={(v) => update(l.id, { [key]: v })}
-                        />
-                        <span>{t("mm")}</span>
-                      </div>
-                    </label>
+                    <MeasureField
+                      key={key}
+                      label={label}
+                      value={l[key] ?? value}
+                      min={min}
+                      max={max}
+                      step={0.5}
+                      onValueChange={(v) => update(l.id, { [key]: v })}
+                    />
                   ))}
                   <p className="hint">
                     {t(
@@ -181,26 +154,21 @@ export default function LevelEditor({ p, setP }) {
               )}
             </>
           )}
-          <label className="field">
-            <span>{t("Height above floor")}</span>
-            <div>
-              <NumberField
-                min={1}
-                max={p.height - p.thickness}
-                step={1}
-                value={l.height}
-                onValueChange={(height) => update(l.id, { height })}
-              />
-              <span>{t("mm")}</span>
-            </div>
-          </label>
+          <MeasureField
+            label="Height above floor"
+            min={1}
+            max={p.height - p.thickness}
+            step={1}
+            value={l.height}
+            onValueChange={(height) => update(l.id, { height })}
+          />
           <button
             type="button"
             onClick={() =>
               setP((s) => ({
                 ...s,
                 levels: s.levels.filter((v) => v.id !== l.id),
-                cutouts: s.cutouts.filter((c) => c.panel !== "level-" + l.id),
+                cutouts: (s.cutouts || []).filter((c) => c.panel !== "level-" + l.id),
               }))
             }
           >

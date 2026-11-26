@@ -1,6 +1,6 @@
 import { levelThickness } from "./thickness.js";
 import { supportDimensions, supportHoles, activeLevels } from "./levelSupports.js";
-import { cornerDimensions, wallInterior } from "./corner.js";
+import { cornerDimensions } from "./corner.js";
 function offsetOutline(points, kerf) {
   if (!kerf) return points;
   return points.map((b, i) => {

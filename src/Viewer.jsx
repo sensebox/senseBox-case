@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { Suspense, lazy, useMemo, useState } from "react";
 import { AlertTriangle, Box, Check, Layers, Loader2, Move3d } from "lucide-react";
 import { t } from "./i18n";
-import Assembly from "./Assembly3D";
 import CaseDimensionSummary from "./CaseDimensionSummary";
 import { outlineBounds } from "./baseplate";
 import { engravingMarkup } from "./cutouts";
 import { panelMarkup } from "./geometry";
 import { partSummary } from "./fabrication";
+
+// three.js is large; load the 3D view in its own chunk so settings render first.
+const Assembly = lazy(() => import("./Assembly3D"));
 
 /** 3D assembly and flat cut-layout preview with status and part counts. */
 export default function Viewer({
@@ -55,14 +57,23 @@ export default function Viewer({
         <ModelStatus errors={errors} busy={busy} />
       </div>
       {assembly ? (
-        <Assembly
-          printed={printed}
-          p={p}
-          mesh={mesh}
-          angle={angle}
-          explode={explode}
-          showLid={showLid}
-        />
+        <Suspense
+          fallback={
+            <div className="three-view three-loading" role="status">
+              <Loader2 size={20} className="spin" />
+              {t("Loading 3D view…")}
+            </div>
+          }
+        >
+          <Assembly
+            printed={printed}
+            p={p}
+            mesh={mesh}
+            angle={angle}
+            explode={explode}
+            showLid={showLid}
+          />
+        </Suspense>
       ) : (
         <CutLayout p={p} parts={parts} />
       )}

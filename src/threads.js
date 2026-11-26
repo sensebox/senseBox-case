@@ -10,7 +10,6 @@ export const metricScrews = [
   [8, 1.25],
   [10, 1.5],
 ].map(([diameter, pitch]) => ({ id: "m" + diameter, name: "M" + diameter, diameter, pitch }));
-export const screwLengths = [4, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40];
 export function printedThread(id, length = 8, clamped = 2, tolerance = 0.15) {
   const screw = metricScrews.find((s) => "thread:" + s.id === id);
   if (!screw) return null;

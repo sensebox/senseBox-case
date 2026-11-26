@@ -20,6 +20,8 @@ import {catalog,outlets,extras} from '${root}cutouts.js';
 import ProjectControls from '${root}ProjectControls.jsx';
 import MaterialExport from '${root}MaterialExport.jsx';
 import BundleExport from '${root}BundleExport.jsx';
+import ExportPanel from '${root}ExportPanel.jsx';
+import Viewer from '${root}Viewer.jsx';
 import Assembly from '${root}Assembly3D.jsx';
 import {defaults,panels} from '${root}geometry.js';import {defaultMaterial} from '${root}material.js';import {setLanguage} from '${root}i18n.js';
 const noop=()=>{};
@@ -45,6 +47,17 @@ for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{f
 const handles=renderToStaticMarkup(<svg><FreeformHandles shape={freeform} index={0} size={1} onStart={noop}/></svg>);assert(handles.includes('freeform-handles'));assert(!handles.includes('NaN'));
 const pair=[...customShapes,{...customShapes[0],id:'second',x:30,y:20}];
 for(const reference of ['centres','edges']){const html=renderToStaticMarkup(<svg><CutoutDimensions shapes={pair} selected={['shape','second']} view={{width:100,height:80}} reference={reference} onCommit={noop}/></svg>);assert(html.includes('cutout-dimensions'));assert(html.includes('role="button"'));assert(html.includes('tabindex="0"'));assert(html.includes('mm'));assert(!html.includes('NaN'));}
+for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{fullPrint:true,mixedWalls:true}]){
+ const p={...defaults,...flags},parts=panels(p);
+ for(const errors of [[],['Chamfer is too large.']]){
+  const exportsHtml=renderToStaticMarkup(<ExportPanel p={p} name="Case" material={defaultMaterial} setMaterial={noop} parts={parts} errors={errors} printed={null} printError={null} busy={false} notify={noop}/>);
+  assert(exportsHtml.includes('bundle-export'));assert(!exportsHtml.includes('undefined'));assert(!exportsHtml.includes('NaN'));
+  if(errors.length)assert(exportsHtml.includes('role="alert"'));
+  for(const view of ['assembly','panels']){const viewerHtml=renderToStaticMarkup(<Viewer p={p} parts={parts} mesh={[]} printed={null} busy={false} errors={errors} view={view} setView={noop} dimensionMode="outer"/>);
+   assert(viewerHtml.includes('model-status'));assert(!viewerHtml.includes('NaN'));assert(!viewerHtml.includes('undefined'));
+   if(view==='panels'&&!p.fullPrint)assert(viewerHtml.includes('panel-preview'));}
+ }
+}
 for(const element of [<ProjectControls name="My project" projects={[]} material={defaultMaterial} p={defaults}/>,<MaterialExport p={defaults} material={defaultMaterial}/>,<BundleExport p={defaults}/>,<Assembly p={defaults} mesh={[]}/>])assert(renderToStaticMarkup(element).length>0);
 }
 console.log('Rendered every workflow step in both languages across all five manufacturing modes.');
@@ -63,7 +76,7 @@ try {
     ],
     transform: { jsx: { runtime: "automatic" } },
   });
-  await bundle.write({ file: output.pathname, format: "es" });
+  await bundle.write({ dir: folder.pathname, format: "es", entryFileNames: "render.mjs" });
   await bundle.close();
   await import(pathToFileURL(output.pathname).href);
 } finally {
