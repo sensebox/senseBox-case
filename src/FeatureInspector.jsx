@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   Copy,
   Crosshair,
+  RotateCcw,
+  RotateCw,
   Trash2,
 } from "lucide-react";
 import { t } from "./i18n";
@@ -14,6 +16,7 @@ import { MeasureField } from "./NumberField";
 import InsertOptions from "./InsertOptions";
 import BaseplateEditor from "./BaseplateEditor";
 import { outlineBounds } from "./baseplate";
+import { panels } from "./geometry";
 import { cutoutSize, definition, extras, outlets } from "./cutouts";
 import { isHolder } from "./mcuHolder";
 import { isPrintedPanel } from "./thickness";
@@ -54,6 +57,9 @@ export default function FeatureInspector({
   remove,
   align,
   center,
+  rotate,
+  onPanelChange,
+  onHover,
   onEditShapes,
 }) {
   const warningList = warnings.length > 0 && (
@@ -77,6 +83,7 @@ export default function FeatureInspector({
           onBack={() => onSelect(null)}
         />
         <CenterButtons center={center} group />
+        <RotateButtons rotate={rotate} />
         <div className="inspector-actions">
           <button type="button" onClick={() => align("x")}>
             <AlignCenterHorizontal size={16} />
@@ -126,6 +133,8 @@ export default function FeatureInspector({
           active={selectedItems[0]}
           update={update}
           center={center}
+          rotate={rotate}
+          onPanelChange={onPanelChange}
           onEditShapes={onEditShapes}
         />
       </div>
@@ -154,7 +163,17 @@ export default function FeatureInspector({
         <ol className="placed-cutout-list">
           {items.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={(e) => onSelect(c.id, e.shiftKey)}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  onHover?.(null);
+                  onSelect(c.id, e.shiftKey);
+                }}
+                onMouseEnter={() => onHover?.(c.id)}
+                onMouseLeave={() => onHover?.(null)}
+                onFocus={() => onHover?.(c.id)}
+                onBlur={() => onHover?.(null)}
+              >
                 <span>{featureLabel(c)}</span>
                 <small>
                   {c.x.toFixed(1)}, {c.y.toFixed(1)} mm
@@ -228,7 +247,64 @@ export function CenterButtons({ center, group = false }) {
   );
 }
 
-function FeatureSettings({ p, setP, q, active, update, center, onEditShapes }) {
+/** Quarter-turn buttons; each component turns about its own centre. */
+export function RotateButtons({ rotate }) {
+  if (!rotate) return null;
+  return (
+    <div className="rotate-buttons" role="group" aria-label={t("Rotate")}>
+      <button type="button" data-rotate="-90" onClick={() => rotate(-90)}>
+        <RotateCcw size={16} />
+        {t("90° left")}
+      </button>
+      <button type="button" data-rotate="90" onClick={() => rotate(90)}>
+        <RotateCw size={16} />
+        {t("90° right")}
+      </button>
+    </div>
+  );
+}
+
+/** Moves a component to another panel, keeping its position inside the new outline. */
+function PanelPicker({ p, active, update, onPanelChange }) {
+  const all = panels({ ...p, kerf: 0 });
+  return (
+    <label className="select-label">
+      {t("Panel")}
+      <select
+        value={active.panel}
+        onChange={(e) => {
+          const target = all.find((x) => x.id === e.target.value),
+            b = outlineBounds(target),
+            clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+          update(active.id, {
+            panel: target.id,
+            x: clamp(active.x, b.x, b.x + b.w),
+            y: clamp(active.y, b.y, b.y + b.h),
+          });
+          onPanelChange?.(target.id);
+        }}
+      >
+        {all.map((x) => (
+          <option key={x.id} value={x.id}>
+            {panelLabel(x)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function FeatureSettings({
+  p,
+  setP,
+  q,
+  active,
+  update,
+  center,
+  rotate,
+  onPanelChange,
+  onEditShapes,
+}) {
   const qb = outlineBounds(q);
   const num = (key, label, min, max, step = 0.1) => (
     <MeasureField
@@ -253,6 +329,9 @@ function FeatureSettings({ p, setP, q, active, update, center, onEditShapes }) {
   return (
     <>
       <div className="section-label">{t("Position")}</div>
+      {!isHolder(active) && (
+        <PanelPicker p={p} active={active} update={update} onPanelChange={onPanelChange} />
+      )}
       {num("x", "Centre X", qb.x, qb.x + qb.w)}
       {num("y", "Centre Y", qb.y, qb.y + qb.h)}
       <CenterButtons center={center} />
@@ -273,6 +352,7 @@ function FeatureSettings({ p, setP, q, active, update, center, onEditShapes }) {
       ) : (
         num("rotation", "Rotation", 0, 359, 1)
       )}
+      <RotateButtons rotate={rotate} />
 
       {active.type === "custom-svg" && (
         <>

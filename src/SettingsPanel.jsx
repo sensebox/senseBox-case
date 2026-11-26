@@ -4,6 +4,7 @@ import { AlertTriangle, Box, Check, ChevronLeft, ChevronRight, Eye } from "lucid
 import { MeasureField } from "./NumberField";
 import InsertOptions from "./InsertOptions";
 import {
+  DIMENSION_LIMITS,
   caseDimensions,
   dimensionOffsets,
   setCaseDimension,
@@ -252,9 +253,13 @@ function DimensionsStep({ p, setP, update, field, dimensionMode, setDimensionMod
           </button>
         ))}
       </div>
-      {dimensionField("width", outer ? "Overall width" : "Inner width", 40, 800)}
-      {dimensionField("depth", outer ? "Overall depth" : "Inner depth", 40, 600)}
-      {dimensionField("height", outer ? "Case height (total)" : "Inner height", 16, 500)}
+      {dimensionField("width", outer ? "Overall width" : "Inner width", ...DIMENSION_LIMITS.width)}
+      {dimensionField("depth", outer ? "Overall depth" : "Inner depth", ...DIMENSION_LIMITS.depth)}
+      {dimensionField(
+        "height",
+        outer ? "Case height (total)" : "Inner height",
+        ...DIMENSION_LIMITS.height,
+      )}
       <p className="hint">
         {t(
           outer

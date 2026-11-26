@@ -60,10 +60,10 @@ for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{f
  const withItems={...p,cutouts},q=panels(withItems).find(x=>x.id==='front');
  const list=renderToStaticMarkup(<PanelCutoutWorkspace p={withItems} setP={noop}/>);
  assert(list.includes('placed-cutout-list'));assert(!list.includes('NaN'));
- for(const c of cutouts){const html=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={[c]} warnings={[]} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} center={noop} onEditShapes={noop}/>);assert(!html.includes('NaN'),c.type);assert(!html.includes('undefined'),c.type);assert(html.includes('data-center="both"'),c.type);}
+ for(const c of cutouts){const html=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={[c]} warnings={[]} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} center={noop} rotate={noop} onEditShapes={noop}/>);assert(!html.includes('NaN'),c.type);assert(html.includes('data-rotate="90"'),c.type);assert(!html.includes('undefined'),c.type);assert(html.includes('data-center="both"'),c.type);}
  // 3D editing overlay: toolbar and inspector card for a selection on the front panel.
  const edit={selected:[cutouts[0].id],setSelected:noop,select:noop,update:noop,add:noop,importFile:noop,duplicate:noop,remove:noop,align:noop,center:noop};
- const overlay=renderToStaticMarkup(<AssemblyEditor p={withItems} setP={noop} editor={{edit,all:panels(withItems),q,selectedItems:[cutouts[0]],setActivePanel:noop}}/>);
+ const overlay=renderToStaticMarkup(<AssemblyEditor p={withItems} setP={noop} editor={{edit,all:panels(withItems),q,selectedItems:[cutouts[0]],setActivePanel:noop,canvas:{onDrop:noop}}}/>);
  for(const part of ['edit-toolbar','assembly-inspector','feature-inspector','data-center="x"','open-2d'])assert(overlay.includes(part),part);assert(!overlay.includes('NaN'));
  const many=renderToStaticMarkup(<FeatureInspector p={withItems} setP={noop} q={q} items={cutouts} selectedItems={cutouts.slice(0,2)} warnings={['Chamfer is too large.']} onSelect={noop} update={noop} duplicate={noop} remove={noop} align={noop} center={noop} onEditShapes={noop}/>);
  assert(many.includes('placement-warnings'));assert(many.includes(lang==='de'?'Gruppe auf Platte zentrieren':'Centre group on panel'));

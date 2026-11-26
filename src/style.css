@@ -1016,7 +1016,7 @@ details.issue-summary {
   top: 0;
   z-index: 1;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   padding: 10px 0 8px;
   border-bottom: 1px solid var(--line);
@@ -1028,6 +1028,70 @@ details.issue-summary {
   gap: 3px;
   font-size: 12px;
   color: var(--muted);
+}
+.assembly-library > header h2 {
+  flex: 1;
+  margin: 0;
+  font: 700 16px var(--heading);
+}
+.assembly-library > .library-intro {
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.assembly-library > section h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
+.assembly-library > section + .component-library {
+  margin-top: 14px;
+}
+.toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.toolbox-tile {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  cursor: grab;
+}
+.toolbox-tile:hover,
+.toolbox-tile:focus-visible {
+  border-color: var(--green-ink);
+  background: var(--green-soft);
+}
+.toolbox-tile small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.toolbox-picture {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--green-ink);
+}
+.toolbox-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  pointer-events: none;
 }
 .assembly-library .component-library {
   display: grid;
@@ -2129,6 +2193,45 @@ details.issue-summary {
 .inspector-actions {
   display: grid;
   gap: 6px;
+}
+.rotate-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.rotate-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.gizmo-label {
+  position: absolute;
+  z-index: 4;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.resize-hint {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #eac9ab;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 .center-buttons {
   display: flex;

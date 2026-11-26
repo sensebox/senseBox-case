@@ -77,9 +77,9 @@ export function useComponentEditing(p, setP) {
     setSelected([item.id]);
     return item;
   }
-  function add(q, type, at) {
+  function add(q, type, at, model) {
     const item = newComponent(type, q, freeSpot(q, at));
-    return item ? insert(item) : null;
+    return item ? insert(model ? { ...item, model } : item) : null;
   }
   async function importFile(q, file) {
     if (file.size > 500000) throw new Error("SVG is too large (maximum 500 KB).");
@@ -116,6 +116,16 @@ export function useComponentEditing(p, setP) {
   const align = (ids, axis) => setCutouts((list) => alignShapes(list, ids, axis));
   const center = (q, ids, axis) =>
     setCutouts((list) => centerShapes(list, ids, { x: q.w / 2, y: q.h / 2 }, axis));
+  // Turn components about their centres; Skadis mounts stay at quarter turns anyway.
+  function rotate(ids, degrees) {
+    setCutouts((list) =>
+      list.map((c) =>
+        ids.includes(c.id)
+          ? { ...c, rotation: ((Math.round((c.rotation || 0) + degrees) % 360) + 360) % 360 }
+          : c,
+      ),
+    );
+  }
   function nudge(ids, dx, dy) {
     setCutouts((list) =>
       list.map((c) =>
@@ -157,6 +167,10 @@ export function useComponentEditing(p, setP) {
       setSelected(copies.map((c) => c.id));
       return handled();
     }
+    if (key === "r" && !cmd && !e.altKey) {
+      rotate(ids, e.shiftKey ? -90 : 90);
+      return handled();
+    }
     const direction = ARROWS[e.key];
     if (!direction) return false;
     const distance = nudgeDistance(e);
@@ -177,6 +191,7 @@ export function useComponentEditing(p, setP) {
     removeIds,
     align,
     center,
+    rotate,
     nudge,
     handleKey,
   };

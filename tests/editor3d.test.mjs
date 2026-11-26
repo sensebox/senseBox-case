@@ -4,7 +4,15 @@ import * as THREE from "three";
 import { createModel } from "../src/model3d.js";
 import { defaults } from "../src/geometry.js";
 import { cornerDimensions } from "../src/corner.js";
-import { featureAt, footprint, pickPanel, snap } from "../src/editor3d.js";
+import {
+  angleAround,
+  axisParameter,
+  featureAt,
+  footprint,
+  pickPanel,
+  snap,
+  snapAngle,
+} from "../src/editor3d.js";
 
 const ray = (origin, direction) =>
   new THREE.Ray(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());
@@ -66,4 +74,21 @@ test("features are picked by their rotated footprint, smallest first", () => {
 test("drags snap to whole millimetres, or 0.1 mm when fine", () => {
   assert.equal(snap(12.46), 12);
   assert.equal(snap(12.46, true), 12.5);
+});
+
+test("rotation snaps to steps and wraps into 0–359", () => {
+  assert.equal(snapAngle(37), 30);
+  assert.equal(snapAngle(-20), 345);
+  assert.equal(snapAngle(368, 90), 0);
+  assert.equal(snapAngle(44.4, 1), 44);
+  assert.equal(angleAround({ x: 0, y: 0 }, { x: 0, y: 10 }), 90);
+});
+
+test("size handles follow the pointer along their axis", () => {
+  const origin = new THREE.Vector3(100, 20, -25),
+    direction = new THREE.Vector3(1, 0, 0);
+  // A ray straight down through x = 130 is closest to the axis 30 mm further on.
+  const s = axisParameter(ray([130, 200, -25], [0, -1, 0]), origin, direction);
+  assert.ok(Math.abs(s - 30) < 1e-9);
+  assert.equal(axisParameter(ray([0, 20, -25], [1, 0, 0]), origin, direction), null);
 });

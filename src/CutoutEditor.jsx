@@ -207,6 +207,8 @@ export function PanelCutoutWorkspace({ p, setP, initialPanel = "front", onDrawin
             duplicate={edit.duplicate}
             remove={edit.remove}
             align={(axis) => edit.align(selectedIds, axis)}
+            rotate={(degrees) => edit.rotate(selectedIds, degrees)}
+            onPanelChange={(id) => setPanel(id)}
             center={(axis) => edit.center(q, selectedIds, axis)}
             onEditShapes={startDrawing}
           />

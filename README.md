@@ -46,7 +46,7 @@ App shell and UI:
 - `src/NumberField.jsx` (`NumberField`, `MeasureField`), `src/InsertOptions.jsx`, `src/DownloadCard.jsx`: shared controls.
 - `src/CutoutEditor.jsx` (Components step and editor dialog), `src/ComponentLibrary.jsx`, `src/PanelEditor.jsx` (panel canvas and custom-cutout drawing), `src/FeatureInspector.jsx`: component placement.
 - `src/useComponentEditing.js`: selection and add / move / duplicate / remove / align / centre actions shared by the 2D editor and the 3D view.
-- `src/AssemblyEditor.jsx`, `src/editor3d.js`: editing in the 3D view (library drawer, inspector card, picking and dragging on panels).
+- `src/AssemblyEditor.jsx`, `src/editor3d.js`, `src/boardThumbnails.js`, `src/assemblyContext.js`: editing in the 3D view (toolbox, inspector card, picking, dragging and drop previews on panels).
 - `src/DividerLayout.jsx`, `src/LevelEditor.jsx`, `src/BaseplateEditor.jsx`: interior and baseplate editors.
 
 State and services:
@@ -580,7 +580,7 @@ choose a panel or **Open component editor** to start. The editor has three colum
   selection, as a group, onto the middle of the panel.
 
 Keyboard: arrow keys nudge selected components by 1 mm (Shift 10 mm, Alt 0.1 mm),
-Delete removes them, Ctrl/Cmd+D duplicates, Ctrl/Cmd+A selects all, and Escape
+R / Shift+R rotate them by 90°, Delete removes them, Ctrl/Cmd+D duplicates, Ctrl/Cmd+A selects all, and Escape
 clears the selection before closing the editor. Changes are saved immediately;
 **Done** closes the editor.
 
@@ -589,13 +589,28 @@ clears the selection before closing the editor. Changes are saved immediately;
 Components can also be placed directly on the 3D assembly, in every step except
 Review & export:
 
-- **Add component** opens the library over the view. Click an item to add it to
-  the panel chosen under **Add to**, or drag it onto any panel in 3D.
+- **Toolbox** opens the parts over the view: the senseBox boards with pictures of
+  their 3D models first, then holders, cable openings, ventilation, mounting and
+  engravings. Drag a part onto any panel; the panel under the pointer decides
+  where it goes, and a live preview (board model and cutout) follows the pointer.
+  Clicking a part places it on the panel in the middle of the view. The holder
+  only fits the base, so clicking it always places it there.
 - Click a component (or its board model) to select it; the inspector card on the
-  right shows the same settings as the 2D editor. Shift-click adds components on
+  right shows the same settings as the 2D editor. The selection is highlighted in
+  3D with a filled, framed footprint that flashes briefly, a pin at its centre and
+  a blue tint on its board model; hovering a component in the panel list
+  highlights it too. Shift-click adds components on
   the same panel to the selection.
-- Drag a selected component to slide it along its panel. Positions snap to 1 mm;
-  hold Alt for 0.1 mm. Dragging anywhere else orbits the camera.
+- Drag a component to move it. Positions snap to 1 mm; hold Alt for 0.1 mm.
+  Dragging a single component onto another panel moves it there (a label names
+  the target panel); the holder stays on the base. Dragging anywhere else orbits
+  the camera. The inspector's **Panel** list also moves a component to another panel.
+- Rotate the selected component by dragging the blue ring around it (15° steps,
+  quarter turns for Skadis mounts, hold Alt for 1°), with **90° left / 90° right**
+  in the inspector, or with R / Shift+R.
+- **Resize case** shows orange arrows on the right (width), front (depth) and top
+  (height). Drag them to change the size; a label shows the outer dimension and
+  the limits from the Dimensions step apply.
 - Click a panel to list its components, or empty space to clear the selection.
   Ghost or hide a panel (double-click, or **Parts**) to reach components behind it.
 - With the 3D view focused, the editor keyboard shortcuts apply to the selection;

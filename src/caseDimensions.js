@@ -1,5 +1,12 @@
 import { wallInterior } from "./corner.js";
 
+/** Limits for the stored width / depth (outer) and height (inner) values, in mm. */
+export const DIMENSION_LIMITS = {
+  width: [40, 800],
+  depth: [40, 600],
+  height: [16, 500],
+};
+
 // The stored height is the wall height above the base, below an optional lid.
 // Interior sizes measure between wall faces, excluding local obstructions.
 export function dimensionOffsets(p) {
