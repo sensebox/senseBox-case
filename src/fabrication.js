@@ -2,6 +2,7 @@ import { levelsAvailable } from "./levelSupports.js";
 import { selectedInsert } from "./inserts.js";
 import { removableWalls } from "./mixedWalls.js";
 import { holders } from "./mcuHolder.js";
+import { enclosures } from "./enclosures.js";
 
 // A design stores its fabrication method as four flags. These helpers are the
 // single place that maps between those flags and the five user-facing methods.
@@ -85,16 +86,21 @@ export const awaitsPrintedGeometry = (p) =>
 
 /** Part counts shown under the viewer. */
 export function partSummary(p, parts) {
+  const shells = enclosures(p).length;
   if (p.fullPrint)
     return {
       sheet: null,
-      printed: (p.lid ? 2 : 1) + removableWalls(p).length,
+      printed: (p.lid ? 2 : 1) + removableWalls(p).length + shells,
     };
   const holderParts = p.printedPanels ? 0 : holders(p).length * 2;
   if (p.printedPanels)
-    return { sheet: null, printed: parts.filter((q) => !q.level || q.printedLevel).length + 4 };
+    return {
+      sheet: null,
+      printed: parts.filter((q) => !q.level || q.printedLevel).length + 4 + shells,
+    };
   return {
     sheet: parts.filter((q) => !q.printedLevel).length,
-    printed: holderParts + (p.laserOnly ? 0 : 4 + parts.filter((q) => q.printedLevel).length),
+    printed:
+      holderParts + shells + (p.laserOnly ? 0 : 4 + parts.filter((q) => q.printedLevel).length),
   };
 }

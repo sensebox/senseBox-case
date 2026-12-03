@@ -10,6 +10,7 @@ import {
   restoreProject,
   saveProject,
 } from "./projectStorage.js";
+import { useUndoable } from "./useUndoable.js";
 
 const UNTITLED = "Untitled case";
 
@@ -37,7 +38,10 @@ export function useProjectLibrary({ onSwitch, notify }) {
   );
   const [projectId, setProjectId] = useState(() => restored.library?.activeId || newProjectId());
   const [name, setName] = useState(restored.project?.name || UNTITLED);
-  const [design, setDesign] = useState(restored.project?.design || defaults);
+  // The design keeps an undo history; switching projects starts a fresh one.
+  const designHistory = useUndoable(restored.project?.design || defaults);
+  const design = designHistory.value,
+    setDesign = designHistory.set;
   const [material, setMaterial] = useState(restored.project?.material || defaultMaterial);
   const [revision, setRevision] = useState(0);
   const [storageError, setStorageError] = useState(restored.error);
@@ -77,7 +81,7 @@ export function useProjectLibrary({ onSwitch, notify }) {
   function activate(id, project, message) {
     setProjectId(id);
     setName(project.name);
-    setDesign(project.design);
+    designHistory.reset(project.design);
     setMaterial(project.material);
     setRevision((v) => v + 1);
     onSwitch?.();
@@ -139,6 +143,10 @@ export function useProjectLibrary({ onSwitch, notify }) {
     setName,
     design,
     setDesign,
+    undo: designHistory.undo,
+    redo: designHistory.redo,
+    canUndo: designHistory.canUndo,
+    canRedo: designHistory.canRedo,
     material,
     setMaterial,
     revision,

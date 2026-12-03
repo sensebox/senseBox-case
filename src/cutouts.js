@@ -1,9 +1,14 @@
 import { circlePoints, rectPoints } from "./polygons.js";
 import { holderDefinition, isHolder, holderFootprint } from "./mcuHolder.js";
+import { enclosureFootprint, enclosureType, isEnclosure } from "./enclosures.js";
 import { metricScrews } from "./threads.js";
 import { svgHoleCentres } from "./svgContours.js";
 import { supportDimensions } from "./levelSupports.js";
 import { wallInterior, wallOutside } from "./corner.js";
+import { panelThickness } from "./thickness.js";
+import { mountsOutside } from "./mountSide.js";
+import { caseDimensions } from "./caseDimensions.js";
+import { pocketPanelMinimum } from "./inserts.js";
 import catalog from "./cutout-catalog.json" with { type: "json" };
 export { catalog };
 export const outlets = [
@@ -34,6 +39,7 @@ export const extras = [
 export function definition(id) {
   if (id === "custom-svg") return { id, name: "Imported SVG" };
   if (id === holderDefinition.id) return holderDefinition;
+  if (enclosureType(id)) return enclosureType(id);
   return (
     catalog.patterns.find((x) => x.id === id) ||
     outlets.find((x) => x.id === id) ||
@@ -43,6 +49,10 @@ export function definition(id) {
 export function cutoutSize(item) {
   const def = definition(item.type);
   if (isHolder(item)) return { w: holderDefinition.width, h: holderDefinition.height };
+  if (isEnclosure(item)) {
+    const e = enclosureType(item.type);
+    return { w: e.width, h: e.height };
+  }
   if (["custom-svg", "keyhole-mount"].includes(item.type)) return { w: item.width, h: item.height };
   if (item.type === "ventilation")
     return { w: item.width, h: item.height + (item.count - 1) * item.spacing };
@@ -55,7 +65,8 @@ export function cutoutSize(item) {
 }
 export function placedCuts(item, kerf = 0) {
   const def = definition(item.type);
-  if (!def || def.attachment || def.engrave || item.svgEngrave) return [];
+  // The display enclosure uses blind magnet pockets (panel.pockets), not cuts.
+  if (!def || def.attachment || def.engrave || item.svgEngrave || isEnclosure(item)) return [];
   const { w, h } = cutoutSize(item),
     angle = (item.rotation * Math.PI) / 180,
     c = Math.cos(angle),
@@ -327,6 +338,47 @@ export function validateCutouts(q, p, cd) {
     if ((p.levels || []).some((l) => l.height < holderDefinition.depth + 1))
       errors.push("Raise the lowest level to clear the MCU-S2 holder.");
   }
+  const attached = (p.cutouts || []).filter((c) => c.panel === q.id && isEnclosure(c));
+  for (const [index, item] of attached.entries()) {
+    const footprint = enclosureFootprint(item),
+      e = enclosureType(item.type);
+    if (q.axis || q.level) errors.push(`The ${e.short} must be on an outer panel, base or lid.`);
+    if (
+      footprint.some(
+        (pt) =>
+          !inside(pt, q.outline) ||
+          q.outline.some((a, j) => distance(pt, a, q.outline[(j + 1) % q.outline.length]) < 0.5),
+      )
+    )
+      errors.push(`${q.name}: the ${e.short} must fit on the panel.`);
+    if (mountsOutside(item)) {
+      // Corner posts wrap round the outside of the walls.
+      if (!p.laserOnly && !["base", "lid"].includes(q.id))
+        for (const obstacle of assemblyObstacles(q, p, cd).filter(
+          (o) => o.label === "printed corner footprint",
+        ))
+          if (nearPolygons(footprint, rectPoints(obstacle), 0.5))
+            errors.push(`${q.name}: move the ${e.short} clear of the printed corners.`);
+    } else {
+      for (const obstacle of assemblyObstacles(q, p, cd))
+        if (nearPolygons(footprint, rectPoints(obstacle), 0.5))
+          errors.push(`${q.name}: move the ${e.short} clear of the ${obstacle.label}.`);
+      const inner = caseDimensions(p).inner,
+        room = ["base", "lid"].includes(q.id)
+          ? inner.height
+          : ["front", "back"].includes(q.id)
+            ? inner.depth
+            : inner.width;
+      if (room < e.depth + 1)
+        errors.push(`${q.name}: the case is too shallow for the ${e.short} inside.`);
+    }
+    if (panelThickness(p, q) < pocketPanelMinimum(e.magnet))
+      errors.push(
+        `${q.name}: the panel must be at least ${pocketPanelMinimum(e.magnet)} mm thick for the ${e.short}'s magnet pockets.`,
+      );
+    if (attached.slice(0, index).some((c) => nearPolygons(footprint, enclosureFootprint(c), 0.5)))
+      errors.push(`${q.name}: magnet enclosures overlap.`);
+  }
   for (const item of (p.cutouts || []).filter(
     (c) => c.panel === q.id && c.type === "skadis-mount",
   )) {
@@ -370,29 +422,46 @@ const escapeXML = (value) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c],
   );
-export function engravingMarkup(q, p) {
-  return (p.cutouts || [])
-    .filter((item) => item.panel === q.id && (definition(item.type)?.engrave || item.svgEngrave))
-    .map((item) => {
-      const { width: w, height: h } = item;
-      const shape =
-        item.type === "custom-svg"
-          ? item.contours
-              .map(
-                (r) =>
-                  '<path d="M' +
-                  r.map(([x, y]) => `${(x - 0.5) * w},${(y - 0.5) * h}`).join("L") +
-                  'Z"/>',
-              )
-              .join("")
-          : item.type === "engrave-text"
-            ? `<text x="${-w / 2}" y="${h * 0.3}" font-family="sans-serif" font-size="${h * 0.8}" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="#0000ff" stroke="none">${escapeXML(item.text || "Text")}</text>`
-            : item.type === "engrave-ellipse"
-              ? `<ellipse cx="0" cy="0" rx="${w / 2}" ry="${h / 2}"/>`
-              : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}"/>`;
-      return `<g transform="translate(${item.x} ${item.y}) rotate(${item.rotation})">${shape}</g>`;
-    })
+/** Blind pockets, drawn as filled areas to engrave to the pocket depth. */
+const pocketMarkup = (q) =>
+  (q.pockets || [])
+    .map(
+      (c) =>
+        `<circle cx="${+c.x.toFixed(3)}" cy="${+c.y.toFixed(3)}" r="${c.r}" fill="#0000ff"><title>Pocket ${c.depth} mm deep, ${c.face} face</title></circle>`,
+    )
     .join("");
+/**
+ * Engrave layer of panel `q`. `mirrored` is set when the panel is exported
+ * mirrored (seen from its other face); engraved text and shapes are flipped back
+ * so they still read correctly on the outer face.
+ */
+export function engravingMarkup(q, p, mirrored = false) {
+  return (
+    pocketMarkup(q) +
+    (p.cutouts || [])
+      .filter((item) => item.panel === q.id && (definition(item.type)?.engrave || item.svgEngrave))
+      .map((item) => {
+        const { width: w, height: h } = item;
+        const shape =
+          item.type === "custom-svg"
+            ? item.contours
+                .map(
+                  (r) =>
+                    '<path d="M' +
+                    r.map(([x, y]) => `${(x - 0.5) * w},${(y - 0.5) * h}`).join("L") +
+                    'Z"/>',
+                )
+                .join("")
+            : item.type === "engrave-text"
+              ? `<text x="${-w / 2}" y="${h * 0.3}" font-family="sans-serif" font-size="${h * 0.8}" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="#0000ff" stroke="none">${escapeXML(item.text || "Text")}</text>`
+              : item.type === "engrave-ellipse"
+                ? `<ellipse cx="0" cy="0" rx="${w / 2}" ry="${h / 2}"/>`
+                : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}"/>`;
+        const glyph = mirrored ? `<g transform="scale(-1 1)">${shape}</g>` : shape;
+        return `<g transform="translate(${item.x} ${item.y}) rotate(${item.rotation})">${glyph}</g>`;
+      })
+      .join("")
+  );
 }
 export function validateDecorations(q, p) {
   const errors = [];

@@ -1,26 +1,42 @@
 import { useState } from "react";
 import { alignShapes, centerShapes } from "./cutoutEditing.js";
 import { holderDefinition } from "./mcuHolder.js";
+import { enclosureType } from "./enclosures.js";
 import { printedThread } from "./threads.js";
 import { bossSettings } from "./mountingBosses.js";
 import { definition, extras } from "./cutouts.js";
+import { boardModels } from "./electronics.js";
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Arrow-key nudge distance: Shift for 10 mm, Alt for 0.1 mm, otherwise 1 mm. */
 export const nudgeDistance = (e) => (e.shiftKey ? 10 : e.altKey ? 0.1 : 1);
 
-/** The placement record for a new component of `type`, or null if it cannot go on panel `q`. */
-export function newComponent(type, q, at) {
-  if (type === holderDefinition.id && q.id !== "base") return null;
+/**
+ * Whether a component of `type` may sit on panel `q`: the holder needs the base,
+ * and the magnet enclosures need an outer panel.
+ */
+export function fitsPanel(type, q) {
+  if (type === holderDefinition.id) return q.id === "base";
+  if (enclosureType(type)) return !q.axis && !q.level;
+  return true;
+}
+
+/**
+ * The placement record for a new component of `type`, or null if it cannot go
+ * on panel `q`. `model` picks one of several board models sharing a hole pattern.
+ */
+export function newComponent(type, q, at, model) {
+  if (!fitsPanel(type, q)) return null;
   const d = definition(type);
   if (!d) return null;
   const item = { id: crypto.randomUUID(), type, panel: q.id, ...at, rotation: 0 };
+  if (boardModels.some((m) => m.id === model && m.pattern === type)) item.model = model;
   if (!d.paths)
     Object.assign(item, {
       width: d.width,
       height: d.height,
-      clearance: extras.includes(d) || d.attachment ? 0 : 0.3,
+      clearance: extras.includes(d) || d.attachment || enclosureType(type) ? 0 : 0.3,
       ...(type === "keyhole-mount" ? { slotWidth: 3 } : {}),
       ...(d.count ? { count: d.count, spacing: d.spacing } : {}),
       ...(d.engrave ? { text: "senseBox" } : {}),
@@ -78,8 +94,8 @@ export function useComponentEditing(p, setP) {
     return item;
   }
   function add(q, type, at, model) {
-    const item = newComponent(type, q, freeSpot(q, at));
-    return item ? insert(model ? { ...item, model } : item) : null;
+    const item = newComponent(type, q, freeSpot(q, at), model);
+    return item ? insert(item) : null;
   }
   async function importFile(q, file) {
     if (file.size > 500000) throw new Error("SVG is too large (maximum 500 KB).");

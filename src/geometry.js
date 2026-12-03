@@ -5,9 +5,11 @@ import { metricScrews } from "./threads.js";
 import { levelPanels, validateLevels } from "./levels.js";
 import { fingerPanel } from "./fingerJoints.js";
 import { baseOutline, outlineBounds } from "./baseplate.js";
-import { wallThickness, panelThickness } from "./thickness.js";
+import { isPrintedPanel, wallThickness, panelThickness } from "./thickness.js";
+import { drawnFace, mirrorAxis } from "./panelFaces.js";
 import { mountingBosses } from "./mountingBosses.js";
-import { selectedInsert, screwDiameter } from "./inserts.js";
+import { pocketPanelMinimum, selectedInsert, screwDiameter } from "./inserts.js";
+import { enclosurePockets, isEnclosure } from "./enclosures.js";
 import {
   nearPolygons,
   placedCuts,
@@ -15,9 +17,13 @@ import {
   validateCutouts,
   engravingMarkup,
   validateDecorations,
+  definition,
 } from "./cutouts.js";
 import { cornerDimensions, transformCornerVertex, wallInterior } from "./corner.js";
 export const defaults = {
+  // The lid drawing shows its inner face (panelFaces.js). Projects saved before
+  // that have no lidView and are migrated when opened (project.js).
+  lidView: "inside",
   cornerScrewLength: 10,
   levelScrewLength: 10,
   threadTolerance: 0.15,
@@ -156,10 +162,24 @@ export function panels(p) {
     q.y = y + p.gap;
     y += q.h + p.gap;
     let holes = [];
+    // Blind pockets: magnets under the corners, and for the display enclosures.
+    q.pockets = (p.cutouts || [])
+      .filter((c) => c.panel === q.id && isEnclosure(c))
+      .flatMap(enclosurePockets);
+    const magnet = !p.laserOnly && selectedInsert(p)?.magnet ? selectedInsert(p) : null;
     if (q.ch !== undefined)
       for (let x of [cd.screwInset, q.w - cd.screwInset])
         for (let yy of [cd.screwInset, q.h - cd.screwInset])
-          holes.push({ x, y: yy, r: screwDiameter(p) / 2 });
+          if (!magnet) holes.push({ x, y: yy, r: screwDiameter(p) / 2 });
+          // A fused printed body has no separate base to hold on with magnets.
+          else if (!(p.fullPrint && q.id === "base"))
+            q.pockets.push({
+              x,
+              y: yy,
+              r: magnet.d3 / 2,
+              depth: magnet.pocketDepth,
+              face: "inner",
+            });
     q.holes = q.level ? q.levelHoles : holes;
     // Export and 3D preview share this outline and these cutouts.
     q.rects = [];
@@ -298,6 +318,36 @@ export function panelMarkup(q, p) {
     (q.customSVG || "")
   );
 }
+/** Engraving of panel `q` that only lands correctly on one face, by face. */
+function facedEngraving(q, p) {
+  // Pockets that match their own mirror image fit from either face.
+  const axis = mirrorAxis(q),
+    symmetric = (k, all) =>
+      all.some(
+        (m) => Math.abs(m.x - (axis - k.x)) < 1e-6 && Math.abs(m.y - k.y) < 1e-6 && m.r === k.r,
+      );
+  const faces = new Set();
+  for (const face of ["inner", "outer"]) {
+    const pockets = (q.pockets || []).filter((k) => k.face === face);
+    if (pockets.some((k) => !symmetric(k, pockets))) faces.add(face);
+  }
+  // Engraved shapes and text go on the outer face.
+  if (
+    (p.cutouts || []).some((c) => c.panel === q.id && (definition(c.type)?.engrave || c.svgEngrave))
+  )
+    faces.add("outer");
+  return faces;
+}
+/**
+ * Whether a laser-cut panel is exported mirrored. A laser engraves the face that
+ * lies up, and each drawing shows one face (see panelFaces.js). A panel whose
+ * engraving belongs on the other face is exported as seen from that face, so
+ * that face goes up.
+ */
+export function engravesOtherFace(q, p) {
+  const faces = facedEngraving(q, p);
+  return faces.size === 1 && !faces.has(drawnFace(q));
+}
 export function svg(p, selected) {
   let all = panels(p).filter((q) => !q.printedLevel);
   if (selected)
@@ -311,7 +361,20 @@ export function svg(p, selected) {
   });
   let w = Math.max(...all.map((q) => outlineBounds(q).w)) + 2 * p.gap,
     h = cursor;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map((q) => `<g id="${q.id}" transform="translate(${q.x} ${q.y})">${panelMarkup(q, p)}</g>`).join("")}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map((q) => `<g transform="translate(${q.x} ${q.y})">${engravingMarkup(q, p)}</g>`).join("")}</g></svg>`;
+  // Panels worked from their other face are mirrored about their own centre.
+  const place = (q) =>
+    engravesOtherFace(q, p)
+      ? `translate(${f(q.x + mirrorAxis(q))} ${q.y}) scale(-1 1)`
+      : `translate(${q.x} ${q.y})`;
+  const note = (q) => {
+    const face = engravesOtherFace(q, p)
+      ? drawnFace(q) === "inner"
+        ? "outer"
+        : "inner"
+      : drawnFace(q);
+    return `<title>${q.name}: seen from ${face === "inner" ? "inside" : "outside"}. Lay the sheet ${face} face up.</title>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="0 0 ${f(w)} ${f(h)}"><title>Case Lab — millimetres; red cut, blue engrave</title><g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.05">${all.map((q) => `<g id="${q.id}" transform="${place(q)}">${note(q)}${panelMarkup(q, p)}</g>`).join("")}</g><g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">${all.map((q) => `<g transform="${place(q)}">${engravingMarkup(q, p, engravesOtherFace(q, p))}</g>`).join("")}</g></svg>`;
 }
 export function validate(p) {
   if (p.fullPrint || p.printedPanels) p = { ...p, kerf: 0 };
@@ -364,6 +427,11 @@ export function validate(p) {
     );
   if (p.divHeight > p.height || p.divHeight < 5)
     e.push("Divider height must be between 5 mm and the body height.");
+  const magnet = !p.laserOnly && selectedInsert(p)?.magnet ? selectedInsert(p) : null;
+  if (magnet && p.thickness < pocketPanelMinimum(magnet))
+    e.push(
+      `Base and lid must be at least ${pocketPanelMinimum(magnet)} mm thick for the ${magnet.diameter} × ${magnet.thickness} mm magnet pockets.`,
+    );
   if (p.kerf >= Math.min(screwDiameter(p), p.divThickness))
     e.push("Kerf must be smaller than holes and divider thickness.");
   if (!p.laserOnly && p.chamfer > Math.min(p.width, p.depth) / 2) e.push("Chamfer is too large.");
@@ -525,6 +593,10 @@ export function validate(p) {
       ),
       ...validateDecorations(q, p),
     );
+    if (!isPrintedPanel(p, q) && facedEngraving(q, p).size > 1)
+      e.push(
+        `${q.name}: this panel needs engraving on both faces, which a laser cannot do in one pass. Mount its enclosures on one side; engraved text and shapes count as outside.`,
+      );
     for (const boss of bosses) {
       if (
         !Number.isFinite(boss.height) ||

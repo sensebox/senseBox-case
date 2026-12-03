@@ -6,6 +6,7 @@ import FeatureInspector from "./FeatureInspector";
 import { AssemblyContext } from "./assemblyContext";
 import { boardModels } from "./electronics";
 import { holderDefinition } from "./mcuHolder";
+import { enclosureTypes, magnetLabel } from "./enclosures";
 import { PanelCutoutDialog } from "./CutoutEditor";
 import { useComponentEditing } from "./useComponentEditing";
 import { catalog, validateCutouts } from "./cutouts";
@@ -178,8 +179,14 @@ export default function AssemblyEditor({ p, setP, editor }) {
               {plainPatterns.map((d) => tile(d.id, d.name, "Holes only"))}
             </div>
           </section>
+          <section>
+            <h3>{t("Enclosures")}</h3>
+            <div className="toolbox-grid">
+              {enclosureTypes.map((e) => tile(e.id, e.name, magnetLabel(e), e.model))}
+            </div>
+          </section>
           <ComponentLibrary
-            skip={["Boards & sensors"]}
+            skip={["Boards & sensors", "Enclosures"]}
             intro={null}
             onAdd={(type) => place(type)}
           />

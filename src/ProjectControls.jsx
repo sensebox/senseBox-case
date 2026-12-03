@@ -6,8 +6,10 @@ import {
   FolderOpen,
   Library,
   MoreHorizontal,
+  Redo2,
   RotateCcw,
   Save,
+  Undo2,
   X,
 } from "lucide-react";
 import { download } from "./download";
@@ -33,6 +35,8 @@ export default function ProjectControls({
   onDelete,
   onRestore,
   onSaveVersion,
+  onUndo,
+  onRedo,
 }) {
   const libraryId = useId(),
     menuId = useId();
@@ -55,6 +59,9 @@ export default function ProjectControls({
       setBusy(false);
     }
   }
+  const mod = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "") ? "⌘" : t("Ctrl");
+  const undoTitle = `${t("Undo")} (${mod}+Z)`,
+    redoTitle = `${t("Redo")} (${mod}+${mod === "⌘" ? "⇧" : t("Shift") + "+"}Z)`;
   const menuItems = [
     [FilePlus, "New project", () => (setError(""), onNew?.())],
     [FolderOpen, busy ? "Opening…" : "Open project", () => input.current.click()],
@@ -72,6 +79,26 @@ export default function ProjectControls({
         <input type="text" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <div className="project-toolbar-actions">
+        <button
+          type="button"
+          className="icon-button"
+          title={undoTitle}
+          aria-label={undoTitle}
+          disabled={!onUndo}
+          onClick={() => onUndo?.()}
+        >
+          <Undo2 size={18} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title={redoTitle}
+          aria-label={redoTitle}
+          disabled={!onRedo}
+          onClick={() => onRedo?.()}
+        >
+          <Redo2 size={18} />
+        </button>
         <button type="button" title={t("Save version")} onClick={onSaveVersion}>
           <Save size={16} />
           <span>{t("Save version")}</span>

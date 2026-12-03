@@ -19,6 +19,9 @@ import { outlineBounds } from "./baseplate";
 import { panels } from "./geometry";
 import { cutoutSize, definition, extras, outlets } from "./cutouts";
 import { isHolder } from "./mcuHolder";
+import { enclosureType, isEnclosure } from "./enclosures";
+import { fitsPanel } from "./useComponentEditing";
+import { canMountOutside, mountsOutside } from "./mountSide";
 import { isPrintedPanel } from "./thickness";
 import { fitLevelMounts } from "./levelMountFit";
 import { metricScrews, printedThread } from "./threads";
@@ -264,9 +267,36 @@ export function RotateButtons({ rotate }) {
   );
 }
 
+/** Whether a component sits inside the case or on the outside of its panel. */
+function MountSidePicker({ active, update }) {
+  const outside = mountsOutside(active);
+  return (
+    <div className="mount-side">
+      <span>{t("Mounted")}</span>
+      <div className="segmented" role="radiogroup" aria-label={t("Mounted")}>
+        {[
+          ["inside", "Inside the case"],
+          ["outside", "Outside"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            data-side={value}
+            aria-checked={outside === (value === "outside")}
+            onClick={() => update(active.id, { mountSide: value })}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Moves a component to another panel, keeping its position inside the new outline. */
 function PanelPicker({ p, active, update, onPanelChange }) {
-  const all = panels({ ...p, kerf: 0 });
+  const all = panels({ ...p, kerf: 0 }).filter((x) => fitsPanel(active.type, x));
   return (
     <label className="select-label">
       {t("Panel")}
@@ -353,6 +383,9 @@ function FeatureSettings({
         num("rotation", "Rotation", 0, 359, 1)
       )}
       <RotateButtons rotate={rotate} />
+      {canMountOutside(active) && (model || isEnclosure(active) || (printedPanel && boss)) && (
+        <MountSidePicker active={active} update={update} />
+      )}
 
       {active.type === "custom-svg" && (
         <>
@@ -412,6 +445,18 @@ function FeatureSettings({
               ? "The rails are fused into the exported baseplate."
               : "Print the rails separately and attach them to the laser-cut base; the STL has no fixing holes.",
           )}
+        </p>
+      )}
+
+      {isEnclosure(active) && (
+        <p className="hint">
+          {t(enclosureType(active.type).hint)}{" "}
+          {!printedPanel &&
+            t(
+              mountsOutside(active)
+                ? "On a laser-cut sheet the pockets are on the blue engrave layer: engrave them 2.05 mm deep into the outer face."
+                : "On a laser-cut sheet the pockets are on the blue engrave layer: engrave them 2.05 mm deep into the inner face. The cut file shows this panel from the inside, so lay the sheet inner face up.",
+            )}
         </p>
       )}
 
@@ -485,7 +530,7 @@ function FeatureSettings({
                 {t(" mm × ")}
                 {boss.depth}
                 {t(
-                  " mm deep, with at least 1 mm beneath it. Bosses project into the case; on dividers they use the same side as the board preview. Verify the board’s screw size matches the selected insert.",
+                  " mm deep, with at least 1 mm beneath it. Bosses project on the component’s side: into the case, or outwards when it is mounted outside. On dividers they use the same side as the board preview. Verify the board’s screw size matches the selected insert.",
                 )}
               </p>
             </>

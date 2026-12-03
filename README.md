@@ -21,6 +21,9 @@ The `dist` directory can be served by any static web host.
 - Interactive Three.js assembly with orbit, zoom, pan, lid and exploded views.
 - Adjustable case dimensions, panel thickness, kerf and joint clearance.
 - Metric insert presets that adapt printed pockets, corner size and laser-cut screw holes.
+- Snap-fit 6 × 2 mm magnets as a screwless alternative for the corners, base and lid.
+- Magnet-mounted enclosures for the OLED display and for 25 × 25 mm sensors, and a magnet-mounted fan clip, on the outside (or inside) of any outer panel.
+- Boards, bosses and enclosures can be mounted inside the case or on the outside of a panel.
 - Individually positioned full or partial dividers with crossing joints and optional wall tabs.
 - User-added senseBox mounting holes and JST-PH4 / Qwiic cable outlets.
 - Adjustable ventilation slot arrays and paired wall-mount screw holes.
@@ -179,6 +182,12 @@ identity in browser local storage, even when names match. **Saved projects** let
 you open, directly download, or delete each project (including its history).
 Deletion requires confirmation; deleting the last project starts a fresh project.
 
+**Undo** and **Redo** in the header step back and forward through design changes;
+so do Ctrl+Z / ⌘Z and Ctrl+Shift+Z / ⌘⇧Z (or Ctrl+Y). Quick successive changes,
+such as a drag or typing a number, undo as one step. Inside a text or number field
+the shortcut undoes typing in that field instead. The last 100 steps are kept for
+the open project; opening or starting another project starts a fresh undo history.
+
 Edits automatically update a working draft without creating history entries.
 Choose **Save version** to create a numbered, timestamped checkpoint manually.
 New projects start with no versions. Expand **Version history** to download a
@@ -208,6 +217,13 @@ by default); these settings are saved in project files. The board is for visual
 fit checks only, is excluded from manufacturing exports, and does not trigger
 automatic collision warnings. The lid must be shown to see components mounted
 on it. STL appearance is a single assigned color.
+
+The walls and base are drawn as seen from outside the case. The lid is drawn as
+seen from inside, which is how its STL looks, since it prints inner face up; the
+top edge of the lid drawing is at the back of the case. Projects saved before
+this convention are converted when opened: their lid components are mirrored
+left to right, with their rotation reversed, so the real lid stays the same
+(`lidView` in the project file marks converted projects).
 
 Additional bundled previews include the 25×25 sensor, 25×50 display and matrix,
 original MCU, and Eye. Choose display or matrix from **3D model** when editing a
@@ -259,6 +275,9 @@ download and reset are in the **⋯** menu; resetting the design asks first.
 - Every required panel, divider, printed level, body and lid as applicable.
 - Four corner STL copies for cases assembled with printed corners.
 - One two-rail holder STL per placement when the holder is printed separately.
+- One `oled-enclosure-N.stl` per placed OLED display enclosure and one
+  `sensor-enclosure-N.stl` per placed sensor enclosure and one `fan-clip-N.stl`
+  per placed fan clip.
 - The current editable `.sensebox.json` project, including material settings.
 
 The archive uses the same geometry as individual downloads. Laser-cut plates
@@ -295,6 +314,84 @@ parts and their insertion path are not modeled or collision-checked.
 `src/mcu-holder-mesh.json` preserves the reference STL triangles, translated
 to centre XY and place the rail bottoms at Z = 0. A regression test compares
 every vertex against the source STL so changes to the reference are detected.
+
+## Inside or outside
+
+Components with a body can sit inside the case or on the outside of their panel:
+choose **Mounted → Inside the case / Outside** in the component's settings. This
+applies on the base, lid and walls (dividers and levels are inside on both
+faces) and is saved with the project. It moves:
+
+- board previews, which stand off the chosen face with their components facing away from it;
+- printed mounting bosses, which grow from the chosen face;
+- the magnet enclosures and their pockets, which open on the chosen face.
+
+Boards default to inside and the magnet enclosures to outside. Plain cutouts go
+through the panel, so they have no side. Inside the case, the enclosure must clear
+the walls and corners and fit between the panel and the opposite side.
+`src/mountSide.js` holds the rule; tests check every panel and side for the
+right face and an unmirrored model.
+
+## Snap-fit magnets
+
+In **Assembly & fit → Corner fastening**, choose **Snap-fit magnets 6 × 2 mm**
+instead of a screw insert. Each corner end gets a tight Ø 6.05 × 2.05 mm press-fit pocket (the
+same as the OLED enclosure's panel pockets). The base and lid get matching blind
+pockets on their inner faces in place of the screw holes; they never go through
+the plate. A fully printed body gets pockets under the lid, and the lid gets
+matching ones. Corners grow like they do for large inserts when the pocket needs
+more wall. Base and lid must be at least 2.65 mm thick to keep a 0.6 mm floor.
+Fit the magnets with opposite poles facing each other; the hint shows how many
+you need.
+
+Printed panels and bodies contain the real pockets. On laser-cut sheets the
+pockets are filled circles on the blue engrave layer: engrave them 2.05 mm deep,
+into the inner face for the base and lid and into the outer face for the magnet
+enclosures. The laser engraves the face that lies up, and each cut file panel notes which
+face that is. A panel is exported as drawn unless its engraving belongs on the
+other face: an enclosure mounted outside the lid, engraved text or shapes on the
+lid (always on the outer face), or an enclosure mounted inside on a wall or the
+base. Then that panel is exported mirrored, with text flipped back so it reads
+correctly. Pockets that match their mirror image, such as the corner magnets,
+fit either way. A panel that needs engraving on both faces is reported, since a
+laser cannot do that in one pass. The 3D view marks them with dark discs.
+
+## OLED display enclosure
+
+Toolbox → **Enclosures → OLED display enclosure** places the printed
+`OLED-Gehaeuse.stl` (48 × 30 × 11.1 mm) on the outside of a wall, the base or the
+lid. It holds on with two 6 × 2 mm magnets in its snap-fit pockets at (4, 5.75)
+and (44, 25.75) on the STL footprint; the two Ø 4.5 mm recesses on the other
+diagonal are not for magnets. The panel gets two matching Ø 6.05 × 2.05 mm blind
+pockets on its outer face, and nothing is cut through. The panel must be at
+least 2.65 mm thick there. The enclosure cannot go on dividers or levels, and the
+editor checks that it fits on the panel and stays clear of the printed corners.
+
+Because the magnets sit on a diagonal, the pocket positions depend on whether a
+panel's drawing is seen from inside or outside (`enclosureMirror` in
+`src/enclosures.js`). A test checks that the magnets of the 3D model land on
+the panel pockets on every panel.
+
+## Sensor enclosure 25 × 25
+
+Toolbox → **Enclosures → Sensor enclosure 25 × 25** places the printed
+`Sensor-Halter.stl` (28 × 29 × 9 mm) for a 25 × 25 mm senseBox sensor. Its
+two Ø 6.15 × 2 mm magnet pockets are in its top end at STL Y = 29, 16 mm apart,
+so it stands upright on the panel, 29 mm tall, on a 28 × 9 mm footprint. It holds on with two
+6 × 2 mm magnets; the panel gets two matching Ø 6.05 × 2.05 mm blind pockets on
+the enclosure's side, and nothing is cut through. Everything else works like the OLED enclosure:
+inside or outside, the same 2.65 mm minimum panel thickness and the same
+placement checks; inside the case it needs 30 mm of room.
+
+## Fan clip
+
+Toolbox → **Enclosures → Fan clip** places the printed
+`Luefter-Clip.stl` (30 × 13 × 31 mm), which holds a small fan upright on the
+panel. Its two Ø 6.15 × 2 mm magnet pockets are in its base, at (5, 6.5) and
+(21, 6.5) on the STL, 16 mm apart. It holds on with two 6 × 2 mm
+magnets; the panel gets two matching Ø 6.05 × 2.05 mm blind pockets on the clip's
+side. It works like the other magnet enclosures; inside the case it needs 32 mm
+of room.
 
 ## Fully 3D printed case
 

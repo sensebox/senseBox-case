@@ -28,7 +28,7 @@ export function cornerDimensions(p) {
       needsFit ? Math.max((radius - slot / 2) / 2, (radius * Math.SQRT2 - slot) / 2) : 0,
     ),
     delta = slot - 3 * scale;
-  const endDepth = insert ? insert.length + 1 : 7;
+  const endDepth = insert ? (insert.pocketDepth ?? insert.length + 1) : 7;
   const wallOffset = p.fullPrint && !p.mixedWalls ? 0 : 1.75 * scale + (p.cornerClearance || 0) / 2;
   return {
     scale,

@@ -1,4 +1,5 @@
 import { holders } from "./mcuHolder";
+import { enclosures } from "./enclosures";
 import { t } from "./i18n";
 import React, { useState } from "react";
 import { Download } from "lucide-react";
@@ -25,7 +26,7 @@ export default function BundleExport({ p, name, material, printed, disabled }) {
         <h2>{t("Everything for your next print")}</h2>
         <p>
           {t(
-            p.laserOnly && !holders(p).length
+            p.laserOnly && !holders(p).length && !enclosures(p).length
               ? "This design has no printed parts. The ZIP contains your editable project file."
               : "All printed parts, including four corners where needed, plus your editable project file.",
           )}

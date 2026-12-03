@@ -16,10 +16,37 @@ export const inserts = [
   ["m8", "M8", 8, 10.1, 9.6, 12.7, 4.5],
   ["m10", "M10", 10, 12.6, 12, 12.7, 6],
 ].map(([id, name, thread, d1, d3, length, wall]) => ({ id, name, thread, d1, d3, length, wall }));
+// Disc magnets press into snap-fit pockets instead of using a screw. Each pocket
+// is a tight press fit: 0.05 mm over the magnet diameter and 2.05 mm deep.
+export const magnets = [
+  {
+    id: "magnet-6x2",
+    name: "Snap-fit magnets 6 × 2 mm",
+    magnet: true,
+    diameter: 6,
+    thickness: 2,
+    d1: 6.05,
+    d3: 6.05,
+    length: 2,
+    pocketDepth: 2.05,
+    wall: 1.2,
+  },
+];
+export const magnet6x2 = magnets[0];
+/** Material left under a blind magnet pocket, in mm. */
+export const POCKET_FLOOR = 0.6;
+/** Thinnest panel that keeps that floor under a magnet pocket. */
+export const pocketPanelMinimum = (magnet) => +(magnet.pocketDepth + POCKET_FLOOR).toFixed(2);
+export const isMagnet = (insert) => !!insert?.magnet;
 /** Diameter that sets a pocket's wall: printed threads use the major diameter, inserts the bore. */
 export const pocketDiameter = (insert) => (insert.printed ? insert.d1 : insert.d3);
 export const selectedInsert = (p) =>
   inserts.find((insert) => insert.id === p.insert) ||
+  magnets.find((magnet) => magnet.id === p.insert) ||
   printedThread(p.insert, p.cornerScrewLength ?? 10, p.thickness, p.threadTolerance ?? 0.15);
-export const screwDiameter = (p) =>
-  selectedInsert(p) ? selectedInsert(p).thread + (p.screwClearance ?? 0.3) : p.hole;
+/** Base and lid hole diameter: a screw clearance hole, or a press-fit hole for a magnet. */
+export function screwDiameter(p) {
+  const insert = selectedInsert(p);
+  if (!insert) return p.hole;
+  return insert.magnet ? insert.d3 : insert.thread + (p.screwClearance ?? 0.3);
+}

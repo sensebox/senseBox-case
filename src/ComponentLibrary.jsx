@@ -3,6 +3,7 @@ import { FileUp, PenTool } from "lucide-react";
 import { t } from "./i18n";
 import { catalog, extras, outlets } from "./cutouts";
 import { holderDefinition } from "./mcuHolder";
+import { enclosureTypes, magnetLabel } from "./enclosures";
 
 export const COMPONENT_MIME = "application/x-case-component";
 export const MODEL_MIME = "application/x-case-model";
@@ -34,6 +35,10 @@ const groups = [
     items: catalog.patterns.map((d) => ({ ...d, detail: `${d.paths.length} holes` })),
   },
   { title: "Holders", items: [{ ...holderDefinition, detail: "Base only", baseOnly: true }] },
+  {
+    title: "Enclosures",
+    items: enclosureTypes.map((e) => ({ ...e, detail: magnetLabel(e), outerOnly: true })),
+  },
   { title: "Cable openings", items: outlets },
   { title: "Ventilation & mounting", items: extras.filter((d) => !d.engrave) },
   { title: "Engraving", items: extras.filter((d) => d.engrave) },
@@ -60,7 +65,10 @@ export default function ComponentLibrary({
             <h3>{t(group.title)}</h3>
             <div className="library-items">
               {group.items.map((d) => {
-                const disabled = d.baseOnly && panel && panel.id !== "base";
+                const disabled =
+                  panel &&
+                  ((d.baseOnly && panel.id !== "base") ||
+                    (d.outerOnly && (panel.axis || panel.level)));
                 return (
                   <button
                     key={d.id}
@@ -68,7 +76,15 @@ export default function ComponentLibrary({
                     data-preset={d.id}
                     disabled={disabled}
                     {...(disabled ? {} : dragSource(d.id))}
-                    title={disabled ? t("Select the base panel to add this holder.") : undefined}
+                    title={
+                      disabled
+                        ? t(
+                            d.baseOnly
+                              ? "Select the base panel to add this holder."
+                              : "Select an outer panel, the base or the lid.",
+                          )
+                        : undefined
+                    }
                     onClick={() => onAdd(d.id)}
                   >
                     <span>{t(d.name)}</span>

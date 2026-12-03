@@ -14,7 +14,7 @@ import LevelEditor from "./LevelEditor";
 import CutoutEditor from "./CutoutEditor";
 import DividerLayout from "./DividerLayout";
 import { levelsAvailable } from "./levelSupports";
-import { selectedInsert, screwDiameter } from "./inserts";
+import { magnets, selectedInsert, screwDiameter } from "./inserts";
 import { cornerDimensions } from "./corner";
 import { compartmentCount, dividerSegments } from "./geometry";
 import { REFERENCE_CORNER_URL } from "./stl";
@@ -286,7 +286,15 @@ function DimensionsStep({ p, setP, update, field, dimensionMode, setDimensionMod
       <details className="settings-details">
         <summary>{t("Advanced dimensions")}</summary>
         {field("chamfer", "Base / lid chamfer", 0, 30)}
-        {insert ? (
+        {insert?.magnet ? (
+          <p className="hint">
+            {t("Magnet pockets: Ø ")}
+            {screwDiameter(p).toFixed(2)}
+            {t(" × ")}
+            {insert.pocketDepth}
+            {t(" mm, not cut through. Change the fastening in Assembly & fit.")}
+          </p>
+        ) : insert ? (
           <p className="hint">
             {t("Screw holes: Ø ")}
             {screwDiameter(p).toFixed(2)}
@@ -324,6 +332,9 @@ function FingerJointStep({ p, field }) {
   );
 }
 
+/** Magnets for the case joints: a pair at each fastened corner of the base and lid. */
+const magnetCount = (p) => (p.fullPrint ? 0 : 8) + (p.lid ? 8 : 0);
+
 function CornerStep({ p, update, field }) {
   const insert = selectedInsert(p),
     cd = cornerDimensions(p);
@@ -334,6 +345,11 @@ function CornerStep({ p, update, field }) {
         {t("Corner fastening")}
         <select value={p.insert} onChange={(e) => update("insert", e.target.value)}>
           <option value="none">{t("None / original screw bores")}</option>
+          {magnets.map((m) => (
+            <option key={m.id} value={m.id}>
+              {t(m.name)}
+            </option>
+          ))}
           <InsertOptions showSize />
         </select>
       </label>
@@ -348,7 +364,28 @@ function CornerStep({ p, update, field }) {
           </p>
         </>
       )}
-      {insert && (
+      {insert?.magnet && (
+        <p className="hint">
+          {t("Snap-fit pockets: Ø ")}
+          {cd.bore.toFixed(2)}
+          {t(" × ")}
+          {cd.endDepth.toFixed(2)}
+          {t(" mm. ")}
+          {t(
+            p.fullPrint
+              ? "The body gets pockets under the lid, and the lid gets matching pockets on its inner face."
+              : "Both ends of every corner get pockets, and the base and lid get matching pockets on their inner faces. The pockets do not go through the plate.",
+          )}{" "}
+          {!printsPanels(p) &&
+            t(
+              "On laser-cut sheets the pockets are on the blue engrave layer: engrave them 2.05 mm deep into the inner face.",
+            )}{" "}
+          {t("Magnets needed: ")}
+          {magnetCount(p)}
+          {t(". Fit them with opposite poles facing each other.")}
+        </p>
+      )}
+      {insert && !insert.magnet && (
         <>
           <p className="hint">
             {t("Receiving bore: Ø ")}

@@ -2206,6 +2206,13 @@ details.issue-summary {
   justify-content: center;
   gap: 6px;
 }
+.mount-side {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.mount-side .segmented {
+  margin-top: 6px;
+}
 .gizmo-label {
   position: absolute;
   z-index: 4;

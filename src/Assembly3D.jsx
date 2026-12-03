@@ -20,11 +20,11 @@ import {
   snapAngle,
 } from "./editor3d.js";
 import { DIMENSION_LIMITS, caseDimensions } from "./caseDimensions.js";
-import { holderDefinition } from "./mcuHolder.js";
+import { enclosureTypes, prepareEnclosureGeometry } from "./enclosures.js";
 import { COMPONENT_MIME, MODEL_MIME, activeDrag } from "./ComponentLibrary";
 import { AssemblyContext } from "./assemblyContext";
 import { renderThumbnails } from "./boardThumbnails";
-import { newComponent } from "./useComponentEditing";
+import { fitsPanel, newComponent } from "./useComponentEditing";
 import { outlineBounds } from "./baseplate.js";
 
 const SELECTED = 0x00b4e4,
@@ -85,7 +85,18 @@ export default function Assembly3D({
   useEffect(() => {
     let cancelled = false;
     const geometries = {};
-    for (const model of boardModels)
+    const models = [
+      ...boardModels.map((model) => ({
+        ...model,
+        prepare: (g) => prepareBoardGeometry(g, model),
+      })),
+      ...enclosureTypes.map((e) => ({
+        ...e,
+        id: e.model,
+        prepare: (g) => prepareEnclosureGeometry(g, e),
+      })),
+    ];
+    for (const model of models)
       new STLLoader().load(
         "/reference/sensebox-layouts/" + model.file,
         (loaded) => {
@@ -93,7 +104,7 @@ export default function Assembly3D({
             loaded.dispose();
             return;
           }
-          geometries[model.id] = prepareBoardGeometry(loaded, model);
+          geometries[model.id] = model.prepare(loaded);
           setElectronics({ ...geometries });
         },
         undefined,
@@ -439,7 +450,7 @@ export default function Assembly3D({
         shift: e.shiftKey,
         object: hit.object,
         home: hit.feature.panel,
-        baseOnly: hit.feature.type === holderDefinition.id,
+        type: hit.feature.type,
         start: panelPoint(castFrom(e), hit.object),
         origins: Object.fromEntries(
           cutouts
@@ -476,7 +487,7 @@ export default function Assembly3D({
         const ids = Object.keys(drag.origins);
         // A single component follows the pointer onto whichever panel it is over.
         const target = ids.length === 1 ? pickPanel(ray, runtime.current.model, skip) : null;
-        if (target && target.q.id !== drag.home && !(drag.baseOnly && target.q.id !== "base")) {
+        if (target && target.q.id !== drag.home && fitsPanel(drag.type, target.q)) {
           const b = outlineBounds(target.q);
           pending = {
             cutouts: {
@@ -568,8 +579,8 @@ export default function Assembly3D({
     const landing = (e, type, model) => {
       const hit = pick(e);
       if (!hit || hit.x === undefined) return null;
-      const item = newComponent(type, hit.q, { x: snap(hit.x), y: snap(hit.y) });
-      return item && { ...item, id: DROP_ID, ...(model ? { model } : {}) };
+      const item = newComponent(type, hit.q, { x: snap(hit.x), y: snap(hit.y) }, model);
+      return item && { ...item, id: DROP_ID };
     };
     let dropQueued = 0,
       dropPending = null;

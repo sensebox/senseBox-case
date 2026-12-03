@@ -3,10 +3,11 @@ import { printedThread, metricScrews } from "./threads.js";
 import { validateCustomShapes } from "./customCutout.js";
 import { validateSVGContours } from "./svgContours.js";
 import { boardModels } from "./electronics.js";
-import { defaults } from "./geometry.js";
+import { defaults, panels } from "./geometry.js";
+import { mirrorAxis } from "./panelFaces.js";
 import { defaultMaterial, sheetSizes } from "./material.js";
 import { definition } from "./cutouts.js";
-import { inserts } from "./inserts.js";
+import { inserts, magnets } from "./inserts.js";
 
 const fail = () => {
   throw new Error("Invalid project file. Choose a senseBox:case project JSON file.");
@@ -21,6 +22,21 @@ export function serializeProject(name, design, material) {
     { format: "sensebox-case", version: 1, name: name.trim() || "Untitled case", design, material },
     null,
     2,
+  );
+}
+/**
+ * Older projects drew the lid as seen from outside; it is now drawn as seen
+ * from inside. Mirror its components left to right, with their rotation
+ * reversed, so every part stays where it was on the real lid.
+ */
+function migrateLidView(design) {
+  design.lidView = "inside";
+  if (!design.cutouts.some((c) => c.panel === "lid")) return;
+  const axis = mirrorAxis(panels({ ...design, lid: true }).find((q) => q.id === "lid"));
+  design.cutouts = design.cutouts.map((c) =>
+    c.panel === "lid"
+      ? { ...c, x: +(axis - c.x).toFixed(6), rotation: (360 - (c.rotation || 0)) % 360 }
+      : c,
   );
 }
 export function parseProject(text) {
@@ -60,6 +76,7 @@ export function parseProject(text) {
   if (
     design.insert !== "none" &&
     !inserts.some((i) => i.id === design.insert) &&
+    !magnets.some((m) => m.id === design.insert) &&
     !printedThread(design.insert)
   )
     fail();
@@ -251,6 +268,10 @@ export function parseProject(text) {
       if (!boardModels.some((m) => m.id === c.model && m.pattern === c.type)) fail();
       clean.model = c.model;
     }
+    if ("mountSide" in c) {
+      if (!["inside", "outside"].includes(c.mountSide)) fail();
+      clean.mountSide = c.mountSide;
+    }
     if ("showModel" in c) {
       if (typeof c.showModel !== "boolean") fail();
       clean.showModel = c.showModel;
@@ -275,5 +296,7 @@ export function parseProject(text) {
     fail();
   material.rotate = data.material.rotate;
   material.size = data.material.size;
+  // Saved files without lidView, or with an older value, drew the lid from outside.
+  if (data.design.lidView !== "inside") migrateLidView(design);
   return { name: data.name.trim() || "Untitled case", design, material };
 }

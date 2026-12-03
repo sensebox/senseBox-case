@@ -5,9 +5,23 @@ import { cornerPrintOrientation } from "./levelSupports.js";
 import { needsGeneratedCorner } from "./fabrication.js";
 import { removableWalls } from "./mixedWalls.js";
 import { holders, holderMesh } from "./mcuHolder.js";
+import { enclosureTypes, enclosures } from "./enclosures.js";
 import { serializeProject, projectFilename } from "./project.js";
 
-export async function printBundle({ p, name, material, printed, loadCorner = cornerSTL }) {
+const loadReference = async (file) => {
+  const response = await fetch("/reference/sensebox-layouts/" + file);
+  if (!response.ok) throw new Error(`Could not load ${file}. Please try again.`);
+  return response.arrayBuffer();
+};
+
+export async function printBundle({
+  p,
+  name,
+  material,
+  printed,
+  loadCorner = cornerSTL,
+  loadAsset = loadReference,
+}) {
   const errors = validate(p);
   if (errors.length) throw new Error("Resolve the dimension warnings before downloading.");
   const files = {},
@@ -37,6 +51,13 @@ export async function printBundle({ p, name, material, printed, loadCorner = cor
   if (!p.fullPrint && !p.printedPanels)
     for (const [i] of holders(p).entries())
       add(`printed/mcu-s2-holder-${i + 1}.stl`, printedSTL(holderMesh()));
+  // Display enclosures print as supplied; their magnets need no extra parts.
+  for (const e of enclosureTypes) {
+    const placed = enclosures(p).filter((c) => c.type === e.id);
+    if (!placed.length) continue;
+    const shell = await loadAsset(e.file);
+    for (const [i] of placed.entries()) add(`printed/${e.model}-${i + 1}.stl`, shell);
+  }
   files[projectFilename(name)] = strToU8(serializeProject(name, p, material));
   return zipSync(files, { level: 6 });
 }

@@ -4,6 +4,7 @@ import { printedThread } from "./threads.js";
 import { svgHoleCentres } from "./svgContours.js";
 import { inserts, pocketDiameter } from "./inserts.js";
 import { definition, cutoutSize } from "./cutouts.js";
+import { mountsOutside } from "./mountSide.js";
 export const supportsBosses = (c) =>
   !!definition(c.type)?.paths || c.type === "wall-mount" || !!svgHoleCentres(c);
 export function bossSettings(c) {
@@ -44,7 +45,7 @@ export function mountingBosses(p, q) {
               ];
       return centres.map((centre) => {
         const [x, y] = placePoint(centre, c, c.rotation);
-        return { ...settings, owner: c.id, x, y };
+        return { ...settings, owner: c.id, x, y, outside: mountsOutside(c) };
       });
     });
 }

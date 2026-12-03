@@ -3,6 +3,9 @@ import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { panelThickness, isPrintedPanel } from "./thickness.js";
 import { bossSettings } from "./mountingBosses.js";
 import { boardModel } from "./electronics.js";
+import { enclosureType, enclosures } from "./enclosures.js";
+import { interiorSide, mountDirection } from "./mountSide.js";
+import { drawnFace, mirrorAxis } from "./panelFaces.js";
 import { cornerDimensions, transformCornerVertex, wallInterior, wallOutside } from "./corner.js";
 import * as THREE from "three";
 import { panels } from "./geometry.js";
@@ -78,6 +81,14 @@ export function createModel(
       [0, 0, -1],
       [0, 1, 0],
       [1, 0, 0],
+    ],
+    // The lid's drawing shows its inner face, seen from inside the case (see
+    // panelFaces.js). From above it appears mirrored left to right, with the
+    // drawing's top edge at the back of the case.
+    lidBasis = [
+      [-1, 0, 0],
+      [0, 0, -1],
+      [0, 1, 0],
     ];
   for (const q of panels({ ...p, kerf: 0 })) {
     if (q.id === "lid" && !showLid) continue;
@@ -89,8 +100,8 @@ export function createModel(
       basis = horizontal;
       origin = [0, -p.thickness - e, 0];
     } else if (q.id === "lid") {
-      basis = horizontal;
-      origin = [0, p.height + e * 2, 0];
+      basis = lidBasis;
+      origin = [mirrorAxis(q), p.height + e * 2, -p.depth];
     } else if (q.id === "front") {
       basis = long;
       origin = [cd.setback, p.height, e - wallOutside(p, q.id)];
@@ -147,12 +158,16 @@ export function createModel(
         side = ["lid", "back", "right"].includes(q.id) ? -1 : 1,
         thickness = panelThickness(p, q);
       const positions = data.positions.slice(),
-        indices = data.indices.slice();
+        indices = data.indices.slice(),
+        // Printed solids use the outside view; mirror the lid back to its drawing.
+        flipX = drawnFace(q) === "inner",
+        axis = mirrorAxis(q);
       for (let i = 0; i < positions.length; i += 3) {
+        if (flipX) positions[i] = axis - positions[i];
         positions[i + 1] *= -1;
         positions[i + 2] = side > 0 ? positions[i + 2] : thickness - positions[i + 2];
       }
-      if (side > 0)
+      if (side > 0 !== flipX)
         for (let i = 0; i < indices.length; i += 3)
           [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
       const geometry = new THREE.BufferGeometry();
@@ -207,7 +222,8 @@ export function createModel(
         );
         board.name = model.name;
         board.userData.partId = "board-" + cutout.id;
-        const side = ["lid", "back", "right"].includes(q.id) ? -1 : 1;
+        // Inside or outside: the board stands off the face on its mounting side.
+        const side = mountDirection(cutout);
         board.position.set(
           cutout.x,
           -cutout.y,
@@ -222,11 +238,46 @@ export function createModel(
         for (const axis of ["X", "Y", "Z"])
           if (cutout["modelRotation" + axis])
             board["rotate" + axis]((cutout["modelRotation" + axis] * Math.PI) / 180);
-        // Face the components into the case, and mirror the board back across its
-        // own X axis wherever the panel frame or the prepared geometry is mirrored.
+        // Face the components away from the panel, and mirror the board back across
+        // its own X axis wherever the panel frame or the prepared geometry is mirrored.
         board.scale.set(side * handedness * (source.userData.handedness ?? 1), 1, side);
         object.add(board);
       }
+    // Blind magnet pockets on sheet panels: a dark disc on the face they open
+    // from. Printed panels show the real pockets in their generated geometry.
+    if (q.pockets?.length && !isPrintedPanel(p, q)) {
+      const side = interiorSide(q.id),
+        thickness = panelThickness(p, q),
+        material = new THREE.MeshBasicMaterial({ color: 0x2b3a2b, side: THREE.DoubleSide });
+      for (const c of q.pockets) {
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(c.r, 32), material),
+          inner = c.face === "inner";
+        // Panel interior lies towards +Z on side 1 panels and towards -Z otherwise.
+        disc.position.set(c.x, -c.y, inner === side > 0 ? thickness + 0.05 : -0.05);
+        disc.name = "Magnet pocket";
+        object.add(disc);
+      }
+    }
+    // Magnet-mounted enclosures sit on the face of their side, display facing away.
+    for (const c of enclosures(p).filter((c) => c.panel === q.id && c.showModel !== false)) {
+      const e = enclosureType(c.type),
+        shell = electronics?.[e.model];
+      if (shell?.isBufferGeometry) {
+        const side = mountDirection(c),
+          mesh = new THREE.Mesh(
+            shell.clone(),
+            new THREE.MeshStandardMaterial({ color: 0x3f86b5, roughness: 0.6 }),
+          );
+        mesh.name = e.name;
+        mesh.userData.partId = "board-" + c.id;
+        mesh.position.set(c.x, -c.y, side > 0 ? panelThickness(p, q) : 0);
+        mesh.rotation.z = (-c.rotation * Math.PI) / 180;
+        // STL Y follows panel Y (SVG down) so the magnets match the pockets;
+        // X is mirrored back wherever that would leave the part mirrored.
+        mesh.scale.set(-side * handedness, -1, side);
+        object.add(mesh);
+      }
+    }
     group.add(object);
   }
   if (p.fullPrint) {
@@ -242,14 +293,12 @@ export function createModel(
           id === "lid"
             ? p.thickness - data.positions[i + 2] + offset
             : data.positions[i + 2] + offset;
-        positions[i + 2] = -data.positions[i + 1];
+        // The lid solid uses the outside view and prints inner face up; turned
+        // over onto the case, its top edge is at the back.
+        positions[i + 2] = id === "lid" ? data.positions[i + 1] - p.depth : -data.positions[i + 1];
       }
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const indices = data.indices.slice();
-      if (id === "lid")
-        for (let i = 0; i < indices.length; i += 3)
-          [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
-      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      geometry.setIndex(new THREE.BufferAttribute(data.indices.slice(), 1));
       geometry.computeVertexNormals();
       const object = new THREE.Mesh(
         geometry,

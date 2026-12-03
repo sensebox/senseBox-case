@@ -13,6 +13,12 @@ import { usePrintedGeometry } from "./usePrintedGeometry";
 
 const NOTICE_MS = 5000;
 
+// Inside a text field the browser's own undo applies to what is being typed.
+const editsText = (el) =>
+  el?.isContentEditable ||
+  el?.tagName === "TEXTAREA" ||
+  (el?.tagName === "INPUT" && !["checkbox", "radio", "range", "button"].includes(el.type));
+
 export default function App() {
   const [language, setLanguage] = useLanguage();
   const [tab, setTab] = useState("method"),
@@ -36,6 +42,21 @@ export default function App() {
   const parts = useMemo(() => panels(p), [p]);
   const errors = useMemo(() => validate(p), [p]);
   const geometry = usePrintedGeometry(p, needsPrintedGeometry(p) && !errors.length);
+
+  // Ctrl+Z / ⌘Z undoes design changes; Ctrl+Shift+Z, ⌘⇧Z or Ctrl+Y redoes them.
+  const { undo, redo } = project;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || editsText(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && !(key === "y" && !e.shiftKey)) return;
+      e.preventDefault();
+      if (key === "y" || e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -84,6 +105,8 @@ export default function App() {
           projects={project.projects}
           activeId={project.projectId}
           onSaveVersion={project.saveVersion}
+          onUndo={project.canUndo ? undo : null}
+          onRedo={project.canRedo ? redo : null}
           onNew={() => project.newProject()}
           onOpen={(opened) => project.openProject(opened)}
           onSelect={project.selectProject}

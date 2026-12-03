@@ -8,6 +8,7 @@ import { wallThickness } from "./thickness.js";
 import { removableWalls } from "./mixedWalls.js";
 import { createPrintedPanels } from "./printedPanels.js";
 import { mountingBosses } from "./mountingBosses.js";
+import { outsideFrame, outsideX } from "./panelFaces.js";
 import { cornerDimensions, wallInterior } from "./corner.js";
 import { panels, dividerSegments } from "./geometry.js";
 
@@ -126,7 +127,8 @@ function buildPrintedCase(p, wasm, keep) {
       );
       let origin, normal, u, v;
       if (q.id === "base" || q.id === "lid") {
-        origin = [boss.x, boss.y, t - eps];
+        // The lid's drawing shows its inner face; the solid uses the outside view.
+        origin = [outsideX(q, boss.x), boss.y, t - eps];
         u = [1, 0, 0];
         v = [0, 1, 0];
         normal = [0, 0, 1];
@@ -156,6 +158,15 @@ function buildPrintedCase(p, wasm, keep) {
           origin = [q.at + p.divThickness / 2 - eps, q.origin + boss.x, t + p.divHeight - boss.y];
         else
           origin = [q.origin + boss.x, q.at + p.divThickness / 2 - eps, t + p.divHeight - boss.y];
+      }
+      // Outside the case: start at the outer face and point away from the case.
+      if (boss.outside) {
+        normal = normal.map((n) => -n);
+        if (q.id === "base" || q.id === "lid") origin[2] = eps;
+        else if (q.id === "front") origin[1] = eps;
+        else if (q.id === "back") origin[1] = p.depth - eps;
+        else if (q.id === "left") origin[0] = eps;
+        else if (q.id === "right") origin[0] = p.width - eps;
       }
       const determinant =
         u[0] * (v[1] * normal[2] - v[2] * normal[1]) +
@@ -202,6 +213,38 @@ function buildPrintedCase(p, wasm, keep) {
         ),
       );
     }
+  // Blind magnet pockets on the fused base and walls, opening on either face.
+  for (const q of all.filter(
+    (q) => !q.level && !q.axis && q.id !== "lid" && !removable.includes(q.id),
+  ))
+    for (const c of q.pockets || []) {
+      const cylinder = extrude(circlePoints(0, 0, c.r), c.depth + eps),
+        outer = c.face === "outer";
+      if (q.id === "base") {
+        bodyCuts.push(move(cylinder, [c.x, c.y, outer ? -eps : t - c.depth]));
+        continue;
+      }
+      // Panel X runs along the wall from the corner setback; panel Y runs down from the rim.
+      // `start` is where the pocket begins across the wall; it extends towards +X / +Y.
+      const along = cd.setback + c.x,
+        z = t + p.height - c.y,
+        wall = wallInterior(p, q.id),
+        start = {
+          front: outer ? -eps : wall - c.depth,
+          back: outer ? p.depth - c.depth : p.depth - wall - eps,
+          left: outer ? -eps : wall - c.depth,
+          right: outer ? p.width - c.depth : p.width - wall - eps,
+        }[q.id];
+      bodyCuts.push(
+        keep(
+          cylinder.transform(
+            ["left", "right"].includes(q.id)
+              ? [0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, start, along, z, 1]
+              : [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, along, start, z, 1],
+          ),
+        ),
+      );
+    }
   if (p.lid)
     for (const x of [cd.screwInset, p.width - cd.screwInset])
       for (const y of [cd.screwInset, p.depth - cd.screwInset])
@@ -221,7 +264,7 @@ function buildPrintedCase(p, wasm, keep) {
   if (bodyCuts.length) body = keep(body.subtract(keep(Manifold.union(bodyCuts))));
   let lid = null;
   if (p.lid) {
-    const q = all.find((q) => q.id === "lid"),
+    const q = outsideFrame(all.find((q) => q.id === "lid")),
       cuts = [
         ...q.customCuts
           .filter((c) => !replaced.has(c.owner))
@@ -230,6 +273,14 @@ function buildPrintedCase(p, wasm, keep) {
           move(extrude(circlePoints(c.x, c.y, c.r), t + 2 * eps), [0, 0, -eps]),
         ),
         ...lidPockets,
+        // The lid prints with its inner face up.
+        ...(q.pockets || []).map((c) =>
+          move(extrude(circlePoints(c.x, c.y, c.r), c.depth + eps), [
+            0,
+            0,
+            c.face === "inner" ? t - c.depth : -eps,
+          ]),
+        ),
       ];
     lid = keep(outer.extrude(t));
     if (lidBosses.length) lid = keep(Manifold.union([lid, ...lidBosses]));
