@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels, validate, dividerSegments, compartmentCount } from "../src/geometry.js";
-import { createModel, disposeModel, panelGeometry } from "../src/model3d.js";
-import { defaultMaterial, materialLayout } from "../src/material.js";
+import {
+  defaults,
+  panels,
+  validate,
+  dividerSegments,
+  compartmentCount,
+} from "../src/model/geometry.js";
+import { createModel, disposeModel, panelGeometry } from "../src/view3d/model3d.js";
+import { defaultMaterial, materialLayout } from "../src/model/material.js";
 
 test("half dividers form three compartments with only the reached wall slotted", () => {
   for (const axis of ["x", "y"])

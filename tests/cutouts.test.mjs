@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catalog, placedCuts, cutoutSize, bounds } from "../src/cutouts.js";
-import { defaults, panels, svg, validate } from "../src/geometry.js";
-import { cornerDimensions, wallInterior } from "../src/corner.js";
-import { panelGeometry } from "../src/model3d.js";
+import { catalog, placedCuts, cutoutSize, bounds } from "../src/cutouts/cutouts.js";
+import { defaults, panels, svg, validate } from "../src/model/geometry.js";
+import { cornerDimensions, wallInterior } from "../src/model/dimensions.js";
+import { panelGeometry } from "../src/view3d/model3d.js";
 const p0 = { ...defaults, width: 250, depth: 180, height: 150, nx: 0, ny: 0 };
 function item(type, rest = {}) {
   return { id: "cut1", type, panel: "front", x: 115, y: 75, rotation: 0, ...rest };

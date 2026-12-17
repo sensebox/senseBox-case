@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels } from "../src/geometry.js";
-import { defaultMaterial } from "../src/material.js";
-import { serializeProject, parseProject, projectFilename } from "../src/project.js";
+import { defaults, panels } from "../src/model/geometry.js";
+import { defaultMaterial } from "../src/model/material.js";
+import { serializeProject, parseProject, projectFilename } from "../src/project/project.js";
 
 test("project round trip preserves geometry, partial dividers, inserts, cutouts and material", () => {
   const design = {

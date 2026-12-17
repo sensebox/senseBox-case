@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
-import { importSVG } from "../src/svgImport.js";
-import { defaults, panels, validate, svg } from "../src/geometry.js";
-import { placedCuts, engravingMarkup } from "../src/cutouts.js";
-import { supportsBosses, mountingBosses } from "../src/mountingBosses.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
+import { importSVG } from "../src/cutouts/svgImport.js";
+import { defaults, panels, validate, svg } from "../src/model/geometry.js";
+import { placedCuts, engravingMarkup } from "../src/cutouts/cutouts.js";
+import { supportsBosses, mountingBosses } from "../src/cutouts/mountingBosses.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
 globalThis.DOMParser = DOMParser;
 globalThis.XMLSerializer = XMLSerializer;
 const wrap = (content) =>

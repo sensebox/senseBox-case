@@ -1,15 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
-import { t, useLanguage } from "./i18n";
-import SettingsPanel from "./SettingsPanel";
-import ProjectControls from "./ProjectControls";
-import Viewer from "./Viewer";
-import ExportPanel from "./ExportPanel";
-import { defaults, panels, validate } from "./geometry";
-import { loadReferenceCorner, readTriangles } from "./stl";
-import { needsPrintedGeometry } from "./fabrication";
-import { useProjectLibrary } from "./useProjectLibrary";
-import { usePrintedGeometry } from "./usePrintedGeometry";
+import { t, useLanguage } from "./i18n.js";
+import SettingsPanel from "./ui/SettingsPanel.jsx";
+import ProjectControls from "./ui/ProjectControls.jsx";
+import Viewer from "./ui/Viewer.jsx";
+import { ExportPanel } from "./ui/ExportPanel.jsx";
+import { defaults, panels, validate } from "./model/geometry.js";
+import { loadReferenceCorner, readTriangles } from "./print/meshes.js";
+import { needsPrintedGeometry } from "./model/fabrication.js";
+import { useProjectLibrary } from "./project/useProjectLibrary.js";
+import { usePrintedGeometry } from "./print/usePrintedGeometry.js";
+import { IconButton } from "./ui/controls.jsx";
 
 const NOTICE_MS = 5000;
 
@@ -174,14 +175,7 @@ export default function App() {
         <div className="notice" role="status">
           <Check size={16} />
           {t(notice)}
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => setNotice("")}
-            aria-label={t("Dismiss")}
-          >
-            <X size={16} />
-          </button>
+          <IconButton icon={X} label={t("Dismiss")} onClick={() => setNotice("")} />
         </div>
       )}
     </>

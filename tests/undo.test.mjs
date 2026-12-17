@@ -7,7 +7,7 @@ import {
   record,
   redoStep,
   undoStep,
-} from "../src/useUndoable.js";
+} from "../src/project/useUndoable.js";
 
 test("undo and redo walk back and forth through design changes", () => {
   let h = emptyHistory();

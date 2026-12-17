@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import de from "./locales/de.json" with { type: "json" };
+
 export const LANGUAGE_KEY = "sensebox-case-language";
 let language = "en";
 try {

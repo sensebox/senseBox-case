@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { applyPartVisibility, hitPart, viewParts } from "../src/partVisibility.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { defaults } from "../src/geometry.js";
+import { applyPartVisibility, hitPart, viewParts } from "../src/view3d/editor3d.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { defaults } from "../src/model/geometry.js";
 test("part visibility and ghost rendering preserve geometry and restore material settings", () => {
   const model = createModel({ ...defaults, nx: 0 }, [], { showLid: true }),
     front = model.children.find((o) => o.name === "Front");

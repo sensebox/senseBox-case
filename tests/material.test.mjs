@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels } from "../src/geometry.js";
-import { defaultMaterial, materialLayout, sheetSVG } from "../src/material.js";
+import { defaults, panels } from "../src/model/geometry.js";
+import { defaultMaterial, materialLayout, sheetSVG } from "../src/model/material.js";
 
 test("every part is packed once, inside margins and separated by the layout gap", () => {
   for (const size of [

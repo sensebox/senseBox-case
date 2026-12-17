@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Module from "manifold-3d";
-import { defaults, panels, validate } from "../src/geometry.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
+import { defaults, panels, validate } from "../src/model/geometry.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
 const wasm = await Module();
 wasm.setup();
 

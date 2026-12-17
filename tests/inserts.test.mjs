@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { inserts, screwDiameter } from "../src/inserts.js";
-import { defaults, panels, validate, cornerSTL, svg } from "../src/geometry.js";
-import { cornerDimensions, transformCornerVertex } from "../src/corner.js";
-import { createModel, disposeModel } from "../src/model3d.js";
+import { inserts, screwDiameter } from "../src/model/inserts.js";
+import { defaults, panels, validate, cornerSTL, svg } from "../src/model/geometry.js";
+import { cornerDimensions, transformCornerVertex } from "../src/model/dimensions.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
 
 test("all insert presets set bore diameter, pocket depth and aligned screw holes", () => {
   for (const insert of inserts)

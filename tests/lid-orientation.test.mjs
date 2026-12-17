@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import Module from "manifold-3d";
-import { defaults, panels } from "../src/geometry.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { createPrintedCase } from "../src/printedCase.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
-import { enclosureDefinition } from "../src/enclosures.js";
+import { defaults, panels } from "../src/model/geometry.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
+import { enclosureDefinition } from "../src/cutouts/enclosures.js";
 
 const wasm = await Module();
 wasm.setup();
@@ -98,8 +98,8 @@ test("a fully printed lid matches the lid drawing and faces outwards", () => {
 });
 
 test("laser cut files show each panel from the face that gets engraved", async () => {
-  const { svg, validate } = await import("../src/geometry.js");
-  const { magnet6x2 } = await import("../src/inserts.js");
+  const { svg, validate } = await import("../src/model/geometry.js");
+  const { magnet6x2 } = await import("../src/model/inserts.js");
   const oled = (panel, mountSide) => ({
     id: "oled-" + panel + mountSide,
     type: enclosureDefinition.id,
@@ -160,8 +160,8 @@ test("laser cut files show each panel from the face that gets engraved", async (
 });
 
 test("projects saved before the lid showed its inner face keep their real lid layout", async () => {
-  const { parseProject, serializeProject } = await import("../src/project.js");
-  const { defaultMaterial } = await import("../src/material.js");
+  const { parseProject, serializeProject } = await import("../src/project/project.js");
+  const { defaultMaterial } = await import("../src/model/material.js");
   const oled = {
     id: "oled",
     type: enclosureDefinition.id,
@@ -189,8 +189,8 @@ test("projects saved before the lid showed its inner face keep their real lid la
   // The pockets in the printed lid STL stay exactly where they were. Before,
   // the STL used the drawing as is, and an inside enclosure on the lid kept its
   // STL X; now the STL mirrors the drawing.
-  const { panels } = await import("../src/geometry.js");
-  const { placePoint } = await import("../src/polygons.js");
+  const { panels } = await import("../src/model/geometry.js");
+  const { placePoint } = await import("../src/model/polygons.js");
   const previous = enclosureDefinition.magnets.map((m) => placePoint(m, oled, oled.rotation));
   const now = panels(opened)
     .find((q) => q.id === "lid")

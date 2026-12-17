@@ -3,25 +3,25 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as THREE from "three";
 import { unzipSync } from "fflate";
-import { defaults, panels, validate } from "../src/geometry.js";
-import { cornerDimensions, wallInterior } from "../src/corner.js";
+import { defaults, panels, validate } from "../src/model/geometry.js";
+import { cornerDimensions, wallInterior } from "../src/model/dimensions.js";
 import Module from "manifold-3d";
-import { magnet6x2, selectedInsert } from "../src/inserts.js";
-import { engravingMarkup, placedCuts, validateCutouts } from "../src/cutouts.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
-import { createPrintedCase } from "../src/printedCase.js";
+import { magnet6x2, selectedInsert } from "../src/model/inserts.js";
+import { engravingMarkup, placedCuts, validateCutouts } from "../src/cutouts/cutouts.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
 import {
   enclosureDefinition,
   enclosureTypes,
   prepareEnclosureGeometry,
-} from "../src/enclosures.js";
+} from "../src/cutouts/enclosures.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
-import { fitsPanel, newComponent } from "../src/useComponentEditing.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
-import { printBundle } from "../src/printBundle.js";
-import { partSummary } from "../src/fabrication.js";
+import { fitsPanel, newComponent } from "../src/ui/useComponentEditing.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
+import { printBundle } from "../src/print/printBundle.js";
+import { partSummary } from "../src/model/fabrication.js";
 
 const wasm = await Module();
 wasm.setup();

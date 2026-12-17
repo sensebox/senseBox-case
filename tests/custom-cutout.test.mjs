@@ -6,12 +6,12 @@ import {
   shapePoints,
   shapeBounds,
   validateCustomShapes,
-} from "../src/customCutout.js";
-import { placedCuts } from "../src/cutouts.js";
-import { defaults, svg } from "../src/geometry.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
+} from "../src/cutouts/customCutout.js";
+import { placedCuts } from "../src/cutouts/cutouts.js";
+import { defaults, svg } from "../src/model/geometry.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
 const wasm = await Module();
 wasm.setup();
 const shape = (patch = {}) => ({

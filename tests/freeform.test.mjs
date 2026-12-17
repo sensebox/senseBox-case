@@ -12,13 +12,17 @@ import {
   insertPathPoint,
   roundedNodes,
   primitiveNodes,
-} from "../src/freeform.js";
-import { shapePoints, generateCustomCutout, validateCustomShapes } from "../src/customCutout.js";
-import { editSelectionDimension } from "../src/cutoutEditing.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaults } from "../src/geometry.js";
-import { defaultMaterial } from "../src/material.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
+} from "../src/cutouts/freeform.js";
+import {
+  shapePoints,
+  generateCustomCutout,
+  validateCustomShapes,
+} from "../src/cutouts/customCutout.js";
+import { editSelectionDimension } from "../src/cutouts/shapeEditing.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaults } from "../src/model/geometry.js";
+import { defaultMaterial } from "../src/model/material.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
 const wasm = await Module();
 wasm.setup();
 const base = { id: "path", x: 0, y: 0, rotation: 0 };
