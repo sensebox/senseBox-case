@@ -2,6 +2,7 @@ import { assemblySteps, guideParts } from "./steps.js";
 import { renderGuide } from "./render.js";
 import { guideDocument } from "./document.js";
 import { guideColors } from "./colors.js";
+import { asset } from "../assets.js";
 
 const dataURL = async (url) => {
   const response = await fetch(url);
@@ -18,7 +19,7 @@ let assets;
 const loadAssets = () =>
   (assets ??= Promise.all(
     ["sensebox-logo.svg", "brix-slab-bold.woff2", "lato-regular.woff2"].map((file) =>
-      dataURL("/brand/" + file),
+      dataURL(asset("brand/" + file)),
     ),
   ).then(
     ([logo, heading, body]) => ({ logo, heading, body }),
