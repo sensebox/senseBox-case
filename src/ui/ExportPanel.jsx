@@ -23,6 +23,7 @@ import {
   removableWalls,
 } from "../model/fabrication.js";
 import { enclosures } from "../cutouts/enclosures.js";
+import { GuideExport } from "./GuideExport.jsx";
 import { printBundle } from "../print/printBundle.js";
 import { materialLayout, sheetMarkup, sheetSizes, sheetSVG } from "../model/material.js";
 
@@ -34,12 +35,14 @@ export function ExportPanel({
   setMaterial,
   parts,
   errors,
+  mesh,
   printed,
   printError,
   busy,
   notify,
 }) {
   const invalid = errors.length > 0;
+  const printsPending = !!printError || (awaitsPrintedGeometry(p) && !printed);
   const printedLevels = printsPanels(p)
     ? []
     : levelsAvailable(p)
@@ -93,7 +96,21 @@ export function ExportPanel({
         name={name}
         material={material}
         printed={printed}
-        disabled={invalid || !!printError || (awaitsPrintedGeometry(p) && !printed)}
+        disabled={invalid || printsPending}
+      />
+      <GuideExport
+        p={p}
+        name={name}
+        material={material}
+        setMaterial={setMaterial}
+        mesh={mesh}
+        printed={printed}
+        disabled={
+          invalid ||
+          printsPending ||
+          // The scaled reference corner is drawn from its STL, which loads on start.
+          (!p.fullPrint && !p.laserOnly && !needsGeneratedCorner(p) && !mesh?.length)
+        }
       />
       {printsPanels(p) ? (
         <PrintedExport

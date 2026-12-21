@@ -75,7 +75,7 @@ for(const flags of [{},{laserOnly:true},{fullPrint:true},{printedPanels:true},{f
  const p={...defaults,...flags},parts=panels(p);
  for(const errors of [[],['Chamfer is too large.']]){
   const exportsHtml=renderToStaticMarkup(<ExportPanel p={p} name="Case" material={defaultMaterial} setMaterial={noop} parts={parts} errors={errors} printed={null} printError={null} busy={false} notify={noop}/>);
-  assert(exportsHtml.includes('bundle-export'));assert(!exportsHtml.includes('undefined'));assert(!exportsHtml.includes('NaN'));
+  assert(exportsHtml.includes('bundle-export'));assert(exportsHtml.includes('guide-export'));assert(exportsHtml.includes('type="color"'));assert(!exportsHtml.includes('undefined'));assert(!exportsHtml.includes('NaN'));
   if(errors.length)assert(exportsHtml.includes('role="alert"'));
   for(const view of ['assembly','panels']){const viewerHtml=renderToStaticMarkup(<Viewer p={p} setP={noop} editable parts={parts} mesh={[]} printed={null} busy={false} errors={errors} view={view} setView={noop} dimensionMode="outer"/>);
    assert(viewerHtml.includes('model-status'));assert(!viewerHtml.includes('NaN'));assert(!viewerHtml.includes('undefined'));

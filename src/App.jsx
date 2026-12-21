@@ -163,6 +163,7 @@ export default function App() {
               setMaterial={project.setMaterial}
               parts={parts}
               errors={errors}
+              mesh={mesh}
               printed={geometry.printed}
               printError={geometry.error}
               busy={geometry.busy}

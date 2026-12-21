@@ -113,6 +113,17 @@ Fix any problems listed, then download your files.
   holders, depending on the case type.
 - **Download printed parts + project (.zip)**: every STL you need, including one
   file per placed enclosure, plus the project file.
+- **Assembly guide**: pick the colour of each material, then **Create assembly
+  guide**. The guide has a cover, a list of parts, fasteners and tools, and one
+  illustrated step after another in the order that suits your case type and
+  components. The preview follows your colours. **Print or save as PDF** opens the
+  print dialog (choose "Save as PDF" there; turn on background graphics if the
+  colours are missing). **Download guide (.html)** saves one file that opens in any
+  browser without a connection. **Download Markdown + images (.zip)** saves the
+  guide as `README.md` with its pictures in an `images` folder, ready for a Git
+  repository or wiki. The base and the walls have separate colours, except in the
+  fused case types, where they print as one body. The guide uses the language of the app, and the
+  colours are saved with the project.
 
 ## Projects
 

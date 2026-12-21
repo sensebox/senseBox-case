@@ -7,6 +7,7 @@ import { mirrorAxis } from "../model/panelSides.js";
 import { defaultMaterial, sheetSizes } from "../model/material.js";
 import { definition } from "../cutouts/cutouts.js";
 import { inserts, magnets } from "../model/inserts.js";
+import { defaultColors, isColor } from "../guide/colors.js";
 
 const fail = () => {
   throw new Error("Invalid project file. Choose a senseBox:case project JSON file.");
@@ -295,6 +296,14 @@ export function parseProject(text) {
     fail();
   material.rotate = data.material.rotate;
   material.size = data.material.size;
+  if ("colors" in data.material) {
+    if (!object(data.material.colors)) fail();
+    material.colors = {};
+    for (const [role, color] of Object.entries(data.material.colors)) {
+      if (!Object.hasOwn(defaultColors, role) || !isColor(color)) fail();
+      material.colors[role] = color;
+    }
+  }
   // Saved files without lidView, or with an older value, drew the lid from outside.
   if (data.design.lidView !== "inside") migrateLidView(design);
   return { name: data.name.trim() || "Untitled case", design, material };

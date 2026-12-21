@@ -16,14 +16,14 @@ import {
   snapAngle,
   renderThumbnails,
 } from "./editor3d.js";
-import { boardModels, boardModel, prepareBoardGeometry } from "../cutouts/electronics.js";
+import { boardModel } from "../cutouts/electronics.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createModel, disposeModel } from "./model3d.js";
+import { partModels } from "./partModels.js";
 import { DIMENSION_LIMITS, caseDimensions } from "../model/dimensions.js";
-import { enclosureTypes, prepareEnclosureGeometry } from "../cutouts/enclosures.js";
 import { COMPONENT_MIME, MODEL_MIME, activeDrag } from "../ui/ComponentLibrary.jsx";
 import { AssemblyContext } from "./AssemblyEditor.jsx";
 import { fitsPanel, newComponent } from "../ui/useComponentEditing.js";
@@ -88,18 +88,7 @@ export default function Assembly3D({
   useEffect(() => {
     let cancelled = false;
     const geometries = {};
-    const models = [
-      ...boardModels.map((model) => ({
-        ...model,
-        prepare: (g) => prepareBoardGeometry(g, model),
-      })),
-      ...enclosureTypes.map((e) => ({
-        ...e,
-        id: e.model,
-        prepare: (g) => prepareEnclosureGeometry(g, e),
-      })),
-    ];
-    for (const model of models)
+    for (const model of partModels)
       new STLLoader().load(
         "/reference/sensebox-layouts/" + model.file,
         (loaded) => {

@@ -72,3 +72,6 @@ export function formatDate(value) {
     timeStyle: "short",
   }).format(new Date(value));
 }
+/** Translate a template such as "Fit {0} to {1}" and fill in its (already translated) values. */
+export const tf = (template, ...values) =>
+  t(template).replace(/\{(\d+)\}/g, (_, n) => String(values[Number(n)] ?? ""));

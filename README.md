@@ -53,6 +53,8 @@ needed.
 - Real-size SVG sheets (A0–A5 or custom) with cut and engrave layers, kerf
   compensation, part packing and material estimates.
 - STL files for bodies, lids, panels, corners, levels, holders and enclosures.
+- An illustrated assembly guide with 3D pictures of every step in your material
+  colours, parts, fasteners and tools, to print, save as PDF, or share as HTML or Markdown.
 - A single ZIP with every printed part and the project file.
 
 ## Run locally

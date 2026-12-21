@@ -1487,6 +1487,74 @@ details.issue-summary {
   background: var(--blue-soft);
   color: var(--blue-ink);
 }
+.guide-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0;
+}
+.guide-color label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.guide-color input[type="color"] {
+  width: 40px;
+  height: 30px;
+  padding: 2px;
+  cursor: pointer;
+}
+.guide-swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.guide-swatches button {
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #0003;
+  border-radius: 50%;
+}
+.guide-swatches button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--green-dark);
+}
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.guide-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.guide-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.guide-preview {
+  display: block;
+  width: 100%;
+  height: min(80vh, 900px);
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #e6ebe2;
+}
+.guide-preview.is-busy {
+  opacity: 0.55;
+}
 .part-list {
   margin-top: 14px;
   border: 1px solid var(--line);
