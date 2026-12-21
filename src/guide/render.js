@@ -6,6 +6,7 @@ import { mountDirection } from "../model/panelSides.js";
 import { boardModel } from "../cutouts/electronics.js";
 import { enclosureType } from "../cutouts/enclosures.js";
 import { BOARD_COLOR } from "./colors.js";
+import { asset } from "../assets.js";
 
 // Draws the pictures of the assembly guide with an offscreen WebGL renderer.
 
@@ -18,7 +19,7 @@ function loadModel(model) {
     loaded.set(
       model.id,
       new STLLoader()
-        .loadAsync("/reference/sensebox-layouts/" + model.file)
+        .loadAsync(asset("reference/sensebox-layouts/" + model.file))
         .then(model.prepare)
         .catch(() => {
           loaded.delete(model.id); // allow a retry after a network failure

@@ -11,6 +11,7 @@ import { needsPrintedGeometry } from "./model/fabrication.js";
 import { useProjectLibrary } from "./project/useProjectLibrary.js";
 import { usePrintedGeometry } from "./print/usePrintedGeometry.js";
 import { IconButton } from "./ui/controls.jsx";
+import { asset } from "./assets.js";
 
 const NOTICE_MS = 5000;
 
@@ -94,7 +95,7 @@ export default function App() {
           rel="noreferrer"
           aria-label={t("senseBox website")}
         >
-          <img src="/brand/sensebox-logo.svg" alt="senseBox" />
+          <img src={asset("brand/sensebox-logo.svg")} alt="senseBox" />
           <span className="product-name">{t(":case")}</span>
         </a>
         <ProjectControls

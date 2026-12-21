@@ -23,6 +23,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createModel, disposeModel } from "./model3d.js";
 import { partModels } from "./partModels.js";
+import { asset } from "../assets.js";
 import { DIMENSION_LIMITS, caseDimensions } from "../model/dimensions.js";
 import { COMPONENT_MIME, MODEL_MIME, activeDrag } from "../ui/ComponentLibrary.jsx";
 import { AssemblyContext } from "./AssemblyEditor.jsx";
@@ -90,7 +91,7 @@ export default function Assembly3D({
     const geometries = {};
     for (const model of partModels)
       new STLLoader().load(
-        "/reference/sensebox-layouts/" + model.file,
+        asset("reference/sensebox-layouts/" + model.file),
         (loaded) => {
           if (cancelled) {
             loaded.dispose();

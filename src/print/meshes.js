@@ -1,4 +1,5 @@
 // Mesh helpers shared by the browser and the printing worker.
+import { asset } from "../assets.js";
 
 // Binary STL helpers. Layout: 80-byte header, uint32 triangle count, then
 // 50 bytes per triangle (normal, three vertices, attribute count).
@@ -23,7 +24,7 @@ export function readTriangles(buffer) {
   );
 }
 
-export const REFERENCE_CORNER_URL = "/reference/corner.stl";
+export const REFERENCE_CORNER_URL = asset("reference/corner.stl");
 let referenceCorner;
 /**
  * Fetch the reference corner once per thread. Resolves to a fresh copy on

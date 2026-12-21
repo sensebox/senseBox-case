@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
+import { asset } from "../assets.js";
 import { validate, panels, cornerSTL } from "../model/geometry.js";
 import { printedSTL } from "./printedCase.js";
 import { cornerPrintOrientation } from "../model/levels.js";
@@ -8,7 +9,7 @@ import { enclosureTypes, enclosures } from "../cutouts/enclosures.js";
 import { serializeProject, projectFilename } from "../project/project.js";
 
 const loadReference = async (file) => {
-  const response = await fetch("/reference/sensebox-layouts/" + file);
+  const response = await fetch(asset("reference/sensebox-layouts/" + file));
   if (!response.ok) throw new Error(`Could not load ${file}. Please try again.`);
   return response.arrayBuffer();
 };
