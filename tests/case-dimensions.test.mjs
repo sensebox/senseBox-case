@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults } from "../src/geometry.js";
+import { defaults } from "../src/model/geometry.js";
 import {
   caseDimensions,
   setCaseDimension,
   updateDimensionParameter,
-} from "../src/caseDimensions.js";
+} from "../src/model/dimensions.js";
 
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);

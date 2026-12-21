@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { defaults } from "../src/geometry.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
+import { defaults } from "../src/model/geometry.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
 
 test("MCU model follows panel placement and rotation at fixed scale with adjustable standoff", () => {
   const electronics = new THREE.BoxGeometry(74, 68, 8.4375);
@@ -49,7 +49,7 @@ test("MCU model follows panel placement and rotation at fixed scale with adjusta
 });
 
 test("each bundled board loads with its original dimensions and model selection survives project save", async () => {
-  const { boardModels, prepareBoardGeometry } = await import("../src/electronics.js");
+  const { boardModels, prepareBoardGeometry } = await import("../src/cutouts/electronics.js");
   const { STLLoader } = await import("three/addons/loaders/STLLoader.js");
   const fs = await import("node:fs");
   for (const descriptor of boardModels) {
@@ -88,7 +88,7 @@ test("each bundled board loads with its original dimensions and model selection 
 });
 
 test("independent STL rotations compose with the cutout and persist without changing cuts", async () => {
-  const { svg } = await import("../src/geometry.js");
+  const { svg } = await import("../src/model/geometry.js");
   const geometry = new THREE.BoxGeometry(74, 68, 8);
   const original = { id: "mcu", type: "MCU-S2-holes", panel: "base", x: 70, y: 70, rotation: 30 };
   const cutout = { ...original, modelRotationX: 90, modelRotationY: -45, modelRotationZ: 180 };

@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Module from "manifold-3d";
-import { defaults, panels, validate, svg } from "../src/geometry.js";
-import { outlineBounds } from "../src/baseplate.js";
-import { createPrintedCase } from "../src/printedCase.js";
-import { defaultMaterial, materialLayout } from "../src/material.js";
-import { serializeProject, parseProject } from "../src/project.js";
+import { defaults, panels, validate, svg } from "../src/model/geometry.js";
+import { outlineBounds } from "../src/model/polygons.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
+import { defaultMaterial, materialLayout } from "../src/model/material.js";
+import { serializeProject, parseProject } from "../src/project/project.js";
 const p = { ...defaults, nx: 0, ny: 0, baseFront: 20, baseRight: 15, baseBack: 10, baseLeft: 25 };
 test("base extensions preserve the core, wall panels and hole positions", () => {
   const before = panels(defaults),

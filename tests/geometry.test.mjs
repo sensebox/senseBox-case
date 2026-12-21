@@ -1,9 +1,9 @@
-import { cornerDimensions, transformCornerVertex } from "../src/corner.js";
+import { cornerDimensions, transformCornerVertex } from "../src/model/dimensions.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { defaults, panels, validate, divPositions, tabLevels, svg } from "../src/geometry.js";
-import { panelGeometry, createModel, disposeModel } from "../src/model3d.js";
+import { defaults, panels, validate, divPositions, tabLevels, svg } from "../src/model/geometry.js";
+import { panelGeometry, createModel, disposeModel } from "../src/view3d/model3d.js";
 
 test("wall slots align with every divider tab in both directions", () => {
   for (const p of [
@@ -155,7 +155,7 @@ test("corner grooves track sheet thickness and bores retain diameter", () => {
 });
 test("STL and 3D corner use identical thickness transforms", async () => {
   const fs = await import("node:fs");
-  const { cornerSTL } = await import("../src/geometry.js");
+  const { cornerSTL } = await import("../src/model/geometry.js");
   const file = fs.readFileSync(new URL("../public/reference/corner.stl", import.meta.url));
   const original = global.fetch;
   global.fetch = async () => ({

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { createModel } from "../src/model3d.js";
-import { defaults } from "../src/geometry.js";
-import { cornerDimensions } from "../src/corner.js";
+import { createModel } from "../src/view3d/model3d.js";
+import { defaults } from "../src/model/geometry.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
 import {
   angleAround,
   axisParameter,
@@ -12,7 +12,7 @@ import {
   pickPanel,
   snap,
   snapAngle,
-} from "../src/editor3d.js";
+} from "../src/view3d/editor3d.js";
 
 const ray = (origin, direction) =>
   new THREE.Ray(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());

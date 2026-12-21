@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Module from "manifold-3d";
-import { defaults, validate } from "../src/geometry.js";
-import { createPrintedCase } from "../src/printedCase.js";
-import { cornerDimensions } from "../src/corner.js";
-import { removableWalls } from "../src/mixedWalls.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { serializeProject, parseProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
+import { defaults, validate } from "../src/model/geometry.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
+import { removableWalls } from "../src/model/fabrication.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { serializeProject, parseProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
 const wasm = await Module();
 wasm.setup();
 const p0 = {

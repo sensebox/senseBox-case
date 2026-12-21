@@ -8,8 +8,8 @@ import {
   centerShapes,
   selectionDimensions,
   editSelectionDimension,
-} from "../src/cutoutEditing.js";
-import { shapePoints } from "../src/customCutout.js";
+} from "../src/cutouts/shapeEditing.js";
+import { shapePoints } from "../src/cutouts/customCutout.js";
 const rect = (patch = {}) => ({
   id: "a",
   kind: "rectangle",

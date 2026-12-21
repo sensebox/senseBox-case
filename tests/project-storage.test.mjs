@@ -7,10 +7,10 @@ import {
   storageKey,
   libraryKey,
   latestProject,
-} from "../src/projectStorage.js";
-import { serializeProject } from "../src/project.js";
-import { defaults } from "../src/geometry.js";
-import { defaultMaterial } from "../src/material.js";
+} from "../src/project/projectStorage.js";
+import { serializeProject } from "../src/project/project.js";
+import { defaults } from "../src/model/geometry.js";
+import { defaultMaterial } from "../src/model/material.js";
 function memory() {
   const map = new Map();
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };

@@ -1,21 +1,21 @@
-import { inserts } from "../src/inserts.js";
-import { cornerDimensions } from "../src/corner.js";
+import { inserts } from "../src/model/inserts.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import Module from "manifold-3d";
-import { defaults, panels, validate, svg } from "../src/geometry.js";
-import { createPrintedCase } from "../src/printedCase.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
+import { defaults, panels, validate, svg } from "../src/model/geometry.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
 import {
   createLevelCorner,
   cornerPrintOrientation,
   levelLedges,
   supportDimensions,
-} from "../src/levelSupports.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial, materialLayout } from "../src/material.js";
-import { createModel, disposeModel } from "../src/model3d.js";
+} from "../src/model/levels.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial, materialLayout } from "../src/model/material.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
 const wasm = await Module();
 wasm.setup();
 const p = {
@@ -294,9 +294,9 @@ test("printed plate thickness and square/honeycomb grids change STL volume while
 });
 
 test("grid extends into ordinary cutouts while protecting sensor mounting holes", async () => {
-  const { levelGridCells } = await import("../src/levelGrid.js");
-  const { nearPolygons } = await import("../src/cutouts.js");
-  const { mountingBosses } = await import("../src/mountingBosses.js");
+  const { levelGridCells } = await import("../src/print/levelGrid.js");
+  const { nearPolygons } = await import("../src/cutouts/cutouts.js");
+  const { mountingBosses } = await import("../src/cutouts/mountingBosses.js");
   for (const grid of ["square", "honeycomb"]) {
     const design = {
       ...p,
@@ -337,7 +337,7 @@ test("grid extends into ordinary cutouts while protecting sensor mounting holes"
 });
 
 test("level mounts allow exact clearance, open tops, and fitting upper levels and lid", async () => {
-  const { fitLevelMounts } = await import("../src/levelMountFit.js");
+  const { fitLevelMounts } = await import("../src/model/levels.js");
   const design = {
     ...p,
     height: 50,

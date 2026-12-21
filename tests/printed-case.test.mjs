@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import Module from "manifold-3d";
 import * as THREE from "three";
-import { defaults, panels, validate } from "../src/geometry.js";
-import { createPrintedCase, printedSTL } from "../src/printedCase.js";
-import { createModel, disposeModel } from "../src/model3d.js";
-import { cornerDimensions } from "../src/corner.js";
-import { serializeProject, parseProject } from "../src/project.js";
-import { defaultMaterial } from "../src/material.js";
+import { defaults, panels, validate } from "../src/model/geometry.js";
+import { createPrintedCase, printedSTL } from "../src/print/printedCase.js";
+import { createModel, disposeModel } from "../src/view3d/model3d.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
+import { serializeProject, parseProject } from "../src/project/project.js";
+import { defaultMaterial } from "../src/model/material.js";
 const wasm = await Module();
 wasm.setup();
 const parameters = { ...defaults, fullPrint: true };
@@ -119,7 +119,7 @@ test("assembly displays the generated solids and project files retain fabricatio
 });
 
 test("tapered insert bosses replace mounting holes on every face and remain watertight", async () => {
-  const { mountingBosses } = await import("../src/mountingBosses.js");
+  const { mountingBosses } = await import("../src/cutouts/mountingBosses.js");
   for (const panel of ["base", "lid", "front", "back", "left", "right", "dx0", "dy0"]) {
     const p = { ...parameters, width: 240, depth: 180, height: 90, divHeight: 70, nx: 1, ny: 1 };
     const cut = {
@@ -152,7 +152,7 @@ test("tapered insert bosses replace mounting holes on every face and remain wate
 });
 
 test("insert boss pocket dimensions and closed floor match the selected insert", async () => {
-  const { inserts } = await import("../src/inserts.js");
+  const { inserts } = await import("../src/model/inserts.js");
   for (const insert of inserts) {
     const p = {
       ...parameters,
@@ -177,7 +177,7 @@ test("insert boss pocket dimensions and closed floor match the selected insert",
     const printed = createPrintedCase(p, wasm);
     checkMesh(printed.body);
     // Reconstruct a solid and probe at the centre of a mounting pocket.
-    const { mountingBosses } = await import("../src/mountingBosses.js");
+    const { mountingBosses } = await import("../src/cutouts/mountingBosses.js");
     const boss = mountingBosses(p, panels(p)[0])[0];
     const topRadii = [];
     for (let i = 0; i < printed.body.positions.length; i += 3) {

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels, validate, svg } from "../src/geometry.js";
-import { fingerStations } from "../src/fingerJoints.js";
-import { createModel, disposeModel, panelGeometry } from "../src/model3d.js";
-import { parseProject, serializeProject } from "../src/project.js";
-import { defaultMaterial, materialLayout } from "../src/material.js";
+import { defaults, panels, validate, svg } from "../src/model/geometry.js";
+import { fingerStations } from "../src/model/fingerJoints.js";
+import { createModel, disposeModel, panelGeometry } from "../src/view3d/model3d.js";
+import { parseProject, serializeProject } from "../src/project/project.js";
+import { defaultMaterial, materialLayout } from "../src/model/material.js";
 test("laser-only walls mate with base and lid slots without printed corners", () => {
   for (const thickness of [2, 3, 5])
     for (const kerf of [0, 0.15]) {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels, svg, validate } from "../src/geometry.js";
-import { placedCuts, cutoutSize, engravingMarkup } from "../src/cutouts.js";
-import { defaultMaterial, materialLayout, sheetSVG } from "../src/material.js";
+import { defaults, panels, svg, validate } from "../src/model/geometry.js";
+import { placedCuts, cutoutSize, engravingMarkup } from "../src/cutouts/cutouts.js";
+import { defaultMaterial, materialLayout, sheetSVG } from "../src/model/material.js";
 const item = (type, patch = {}) => ({
   id: type,
   type,

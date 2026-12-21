@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Module from "manifold-3d";
-import { defaults, panels, validate } from "../src/geometry.js";
-import { cornerDimensions } from "../src/corner.js";
-import { createPrintedCase } from "../src/printedCase.js";
-import { createPrintedPanels } from "../src/printedPanels.js";
-import { panelThickness } from "../src/thickness.js";
+import { defaults, panels, validate } from "../src/model/geometry.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
+import { createPrintedCase } from "../src/print/printedCase.js";
+import { createPrintedPanels } from "../src/print/printedPanels.js";
+import { panelThickness } from "../src/model/dimensions.js";
 const wasm = await Module();
 wasm.setup();
 

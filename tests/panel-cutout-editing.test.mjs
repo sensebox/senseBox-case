@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, panels } from "../src/geometry.js";
-import { shapePoints, shapeBounds, generateCustomCutout } from "../src/customCutout.js";
-import { placedCuts, assemblyObstacles } from "../src/cutouts.js";
-import { cornerDimensions } from "../src/corner.js";
-import { panelView, shapesOnPanel, panelCutoutPlacement } from "../src/panelCutoutEditing.js";
-import { alignShapes } from "../src/cutoutEditing.js";
+import { defaults, panels } from "../src/model/geometry.js";
+import { shapePoints, shapeBounds, generateCustomCutout } from "../src/cutouts/customCutout.js";
+import { placedCuts, assemblyObstacles } from "../src/cutouts/cutouts.js";
+import { cornerDimensions } from "../src/model/dimensions.js";
+import { panelView, shapesOnPanel, panelCutoutPlacement } from "../src/cutouts/shapeEditing.js";
+import { alignShapes } from "../src/cutouts/shapeEditing.js";
 import Module from "manifold-3d";
 const wasm = await Module();
 wasm.setup();
