@@ -27,7 +27,7 @@
     "@vitejs/plugin-react": "6.0.2",
     "@xmldom/xmldom": "^0.9.12",
     "prettier": "^3.10.1",
-    "vite": "8.0.13"
+    "vite": "8.4.5"
   },
   "type": "module"
 }
